@@ -3,6 +3,11 @@
   In Cucina con Paolo — GPverse
   Cronologia versioni (schema V.major.minor.patch)
 
+  v1.14.0 — 23 novembre 2026
+    - Lista unica con GalleggiApp (users/{uid}/shopping, src:'incucina',
+      id ic_<hash>), spunte e chiusura in GalleggiApp riportate qui,
+      "Chiudi la spesa" con voci mancanti da tenere.
+
   v1.13.0 — 20 novembre 2026
     - Sincronizzazione Firebase (progetto benzinapp-f4763, login Google):
       users/{uid}/incucina_recipes, incucina_photos, incucina_meta/state;
@@ -250,6 +255,16 @@ textarea{min-height:80px;resize:vertical;line-height:1.45}
 .sectionhead .aside{margin-left:auto}
 
 /* Home */
+.galbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:.86rem}
+.galbar>svg{width:18px;height:18px;color:var(--dim);flex:none}
+.galbar.on{background:color-mix(in srgb,var(--ok) 8%,var(--panel));border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.galbar.on>svg{color:var(--ok)}
+.galbar>span{flex:1;min-width:0}
+.alltaken{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px;border-radius:var(--r);background:color-mix(in srgb,var(--ok) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--ok) 50%,transparent)}
+.alltaken>svg{width:24px;height:24px;color:var(--ok);flex:none}
+.alltaken>span{flex:1}
+.alltaken b{display:block;font-family:"Space Grotesk",system-ui,sans-serif}
+.alltaken small{display:block;color:var(--dim);font-size:.8rem}
 .synctip{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 10px 10px 12px;border-radius:var(--r);background:color-mix(in srgb,var(--accent) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .synctip>svg{width:22px;height:22px;color:var(--accent);flex:none}
 .synctip>span{flex:1;min-width:0}
@@ -646,8 +661,13 @@ body.cooking .timers{bottom:auto;top:calc(var(--safe-t) + 74px)}
 /* =========================================================
    In Cucina con Paolo — GPverse
    ========================================================= */
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 const CHANGELOG = [
+  { v: '1.14.0', d: '23 novembre 2026', items: [
+    'Lista della spesa unica con GalleggiApp: quello che metti in lista qui compare da solo nella lista di GalleggiApp, nel reparto giusto e con la ricetta di provenienza (es. "Guanciale · 150 g · Carbonara"). Le cose della dispensa di casa (sale, olio… q.b.) non vengono mandate.',
+    'Al supermercato basta GalleggiApp: quello che spunti là risulta preso anche qui, e quando registri la spesa ("Ho finito la spesa") la lista di In Cucina si svuota da sola.',
+    'Nuovo pulsante "Ho fatto la spesa: chiudi la lista": svuota la lista; se manca ancora qualcosa ti chiede se tenerlo per la prossima volta. Quando hai spuntato tutto compare l\'avviso "Hai preso tutto!".'
+  ]},
   { v: '1.13.0', d: '20 novembre 2026', items: [
     'Sincronizzazione tra dispositivi: in Altro accedi con Google (stesso account e stesso spazio Firebase di GalleggiApp) e ritrovi ricette, foto, lista della spesa, esigenze di casa, dispensa e preferenze su telefono, PC e tablet, aggiornate in tempo reale.',
     'L\'app continua a funzionare anche offline: le modifiche fatte senza rete vengono inviate appena torna la connessione, e vince sempre la più recente.',
@@ -858,7 +878,7 @@ function h32(str) { let h = 2166136261 >>> 0; const n = str.length; const step =
 const Cloud = {
   fb: null, user: null, state: 'off', error: '', applying: false, unsubs: [], lastSync: 0, cloudSync: {}, ready: false,
   pending: new Map(), dels: new Set(), timer: null, metaTimer: null,
-  metaKeys() { const k = new Set(['shop', 'house_needs', 'fr_pantry', 'fr_usePantry', 'fr_tools', 'fr_people', 'default_people', 'kcal_ref', 'auto_nutri', 'sync_key']); if (settings.get('sync_key', true)) k.add('gemini_key'); return k; },
+  metaKeys() { const k = new Set(['shop', 'gal_on', 'house_needs', 'fr_pantry', 'fr_usePantry', 'fr_tools', 'fr_people', 'default_people', 'kcal_ref', 'auto_nutri', 'sync_key']); if (settings.get('sync_key', true)) k.add('gemini_key'); return k; },
   on() { return !!settings.get('sync_on', false); },
   async load() {
     if (this.fb) return this.fb;
@@ -918,11 +938,12 @@ const Cloud = {
     };
     this.unsubs.push(F.onSnapshot(this.col('incucina_recipes'), (snap) => {
       this.applyRecipes(snap.docs.map((d) => d.data()), first).then(() => {
-        if (first) { first = false; this.ready = true; this.uploadMissing(); this.flush(); }
+        if (first) { first = false; this.ready = true; this.uploadMissing(); this.flush(); Gal.queue(800); }
         this.lastSync = Date.now(); this.setState('in');
       }).catch(onErr);
     }, onErr));
     this.unsubs.push(F.onSnapshot(this.ref('incucina_meta', 'state'), (d) => { this.applyMeta(d.exists() ? d.data() : null); }, onErr));
+    Gal.attach();
   },
   async applyRecipes(docs, first) {
     const local = new Map((await DB.all()).map((r) => [r.id, r]));
@@ -1027,6 +1048,113 @@ const Cloud = {
     const h = location.hash.replace(/^#\/?/, '').split('/')[0];
     if (!['', 'ricette', 'r', 'spesa', 'impostazioni'].includes(h)) return;
     const y = window.scrollY; Promise.resolve(router()).then(() => window.scrollTo(0, y));
+  }
+};
+/* ---------- Lista unica con GalleggiApp ----------
+   Stesso spazio Firebase: le voci da comprare di In Cucina finiscono in users/{uid}/shopping (la lista di
+   GalleggiApp) con il suo formato {id,name,qty,aisle,done,createdAt} + src:'incucina'. Quando in GalleggiApp
+   spunti o registri la spesa, qui le voci risultano prese; se è stato preso tutto, la lista di In Cucina si chiude. */
+const GAL_AISLES = [
+  ['surgelati', /surgel|gelat|bastoncin|frozen|minestrone/i],
+  ['ortofrutta', /frutt|verdur|\bmel[ae]\b|banan|aranc|limon|insalat|lattug|pomodor|patat|cipoll|aglio|carot|zucchin|peperon|melanzan|fungh|kiwi|\bpera\b|\bpere\b|\buva\b|fragol|spinac|rucol|finocch|sedano|avocado|broccol|cavol|basilic|prezzemol|ananas|mandarin|pesch|albicocc|cocomer|melone/i],
+  ['carne', /carne|poll|tacchin|manzo|maial|salsicc|hamburger|macinat|bistecc|fettin|cotolet|pesce|salmon|merluzz|gamber|calamar|cozze|vongol|wurstel|arrost|spezzatin/i],
+  ['salumi', /prosciutt|salam|mortadell|bresaol|speck|coppa|formagg|parmigian|grana|mozzarell|ricott|stracchin|pecorin|gorgonzol|scamorz|emmental|fontina|crescenz|philadelphia|sottilett|guancial|pancett/i],
+  ['latticini', /latte|yogurt|yoghurt|burro|panna|uov[ao]|tuorl|kefir|skyr|mascarpone/i],
+  ['colazione', /\bpane\b|panin|piadin|grissin|cracker|fette bisc|biscott|cereal|brioche|cornett|merendin|marmellat|confettur|nutella|caff[eè]|\bth?[eè]\b|tisan|miele|muesli|fiocchi d.avena|savoiard/i],
+  ['bevande', /acqua|birr|vino|coca|aranciata|succo|bibit|spuma|gassos|energy|prosecco|spritz|chinott/i],
+  ['dispensa', /pasta|spaghett|penne|fusill|rigaton|riso|farin|zuccher|\bsale\b|olio|acet|passat|pelati|sugo|pesto|tonno|legum|ceci|fagiol|lenticch|pisell|mais|spezie|pepe|origano|dado|brodo|maionese|ketchup|senape|lievit|pangrattat|cioccolat|patatine|snack|noci|mandorl|crackers|amido|cacao/i],
+  ['casa', /detersiv|sapon|shampoo|bagnoschiuma|balsamo|dentifric|spazzolin|carta igien|scottex|carta (da )?cucina|carta forno|tovagliol|sacch|spugn|ammorbid|candeggin|varechina|deodorant|alluminio|pellicol|lavastovigl|pastiglie|anticalcare|sgrassat|cotton|cerott/i]
+];
+function isPantryItem(x) {
+  if (x.label !== 'q.b.' || !settings.get('fr_usePantry', true)) return false;
+  const nn = normTxt(x.name);
+  return settings.get('fr_pantry', PANTRY_DEFAULT).map((p) => normTxt(p)).some((p) => nn === p || nn.startsWith(p + ' ') || p.startsWith(nn));
+}
+function galGuess(name) { const hit = GAL_AISLES.find(([, re]) => re.test(name)); return hit ? hit[0] : 'altro'; }
+const Gal = {
+  items: null, hist: {}, timer: null, applying: false, lastSnap: 0,
+  on() { return !!(Cloud.user && Cloud.ready && settings.get('gal_on', true)); },
+  attach() {
+    const { F } = Cloud.fb;
+    Cloud.unsubs.push(F.onSnapshot(Cloud.col('shopping'), (snap) => {
+      this.items = new Map(snap.docs.map((d) => [d.id, d.data()])); this.lastSnap = Date.now();
+      this.reverse(); this.queue(400);
+    }, () => {}));
+    Cloud.unsubs.push(F.onSnapshot(Cloud.ref('meta', 'shoppingHistory'), (d) => { this.hist = (d.exists() && d.data().items) || {}; }, () => {}));
+  },
+  async unlink() {
+    if (!Cloud.user || !this.items) return;
+    const d = Shop.get();
+    for (const id of Object.keys(d.gal || {})) { const cur = this.items.get(id); if (cur && !cur.done) { try { await Cloud.fb.F.deleteDoc(Cloud.ref('shopping', id)); } catch {} } }
+    this.applying = true; try { d.gal = {}; Shop.save(d); } finally { this.applying = false; }
+  },
+  queue(ms = 1500) { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
+  docId(key) { return 'ic_' + h32(key).replace(/[^a-z0-9]/g, ''); },
+  desired() {
+    const { list, d } = buildShopList();
+    const out = [];
+    list.forEach((x) => {
+      if (d.checked[x.key] || isPantryItem(x)) return;   // le cose della dispensa di casa non servono al supermercato
+      out.push({ key: x.key, name: x.name, qty: [x.label === 'q.b.' ? '' : x.label, x.from.slice(0, 2).join(', ')].filter(Boolean).join(' · ') });
+    });
+    d.extra.forEach((x) => { if (!x.done) { const [n, ...q] = x.text.split(' · '); out.push({ key: 'x|' + normTxt(x.text), name: n, qty: q.join(' · ') }); } });
+    return out;
+  },
+  async sync() {
+    if (!this.on() || !this.items) return;
+    const { F } = Cloud.fb; const d = Shop.get(); const gal = Object.assign({}, d.gal); let changed = false;
+    const native = new Set([...this.items.values()].filter((i) => i.src !== 'incucina' && !i.done).map((i) => normTxt(i.name)));
+    const wantIds = new Set();
+    try {
+      for (const w of this.desired()) {
+        const id = this.docId(w.key); const cur = this.items.get(id);
+        const name = w.name.charAt(0).toUpperCase() + w.name.slice(1);
+        if (!cur && gal[id]) continue;                                     // era in GalleggiApp ed è stata tolta/comprata: non la rimetto
+        if (!cur && native.has(normTxt(name))) continue;                  // c'è già, scritta da te in GalleggiApp
+        wantIds.add(id);
+        if (!cur) {
+          const h = this.hist[normTxt(name)];
+          await F.setDoc(Cloud.ref('shopping', id), { id, name, qty: w.qty, aisle: (h && h.aisle) || galGuess(name), done: false, createdAt: new Date().toISOString(), src: 'incucina' });
+          gal[id] = { k: w.key, t: Date.now(), d: false }; changed = true;
+        } else if (!cur.done && (cur.qty !== w.qty || cur.name !== name)) await F.setDoc(Cloud.ref('shopping', id), Object.assign({}, cur, { name, qty: w.qty }));
+        else if (!gal[id]) { gal[id] = { k: w.key, t: Date.now(), d: !!cur.done }; changed = true; }
+      }
+      for (const [id] of Object.entries(gal)) {
+        if (wantIds.has(id)) continue;
+        const cur = this.items.get(id);
+        if (cur && !cur.done) { await F.deleteDoc(Cloud.ref('shopping', id)); delete gal[id]; changed = true; }   // tolta o spuntata qui
+        // se in GalleggiApp non c'è più, ci pensa reverse(): vuol dire che l'hai comprata là
+      }
+    } catch (e) { console.warn('GalleggiApp', e); }
+    if (changed) { this.applying = true; try { const dd = Shop.get(); dd.gal = gal; Shop.save(dd); } finally { this.applying = false; } }
+  },
+  /* da GalleggiApp verso In Cucina: spuntato là = preso qui; sparito dopo "Ho finito la spesa" = comprato */
+  reverse() {
+    if (!this.on() || !this.items) return;
+    const d = Shop.get(); const gal = Object.assign({}, d.gal); let changed = false, bought = 0;
+    const mark = (key, val) => {
+      if (key.startsWith('x|')) { const x = d.extra.find((e) => 'x|' + normTxt(e.text) === key); if (x && x.done !== val) { x.done = val; changed = true; } }
+      else if (!!d.checked[key] !== val) { if (val) d.checked[key] = true; else delete d.checked[key]; changed = true; }
+    };
+    for (const [id, g] of Object.entries(gal)) {
+      const cur = this.items.get(id);
+      if (cur) { if (!!cur.done !== !!g.d) { mark(g.k, !!cur.done); gal[id] = Object.assign({}, g, { d: !!cur.done }); changed = true; } continue; }   // spuntata o tolta la spunta in GalleggiApp
+      if (Date.now() - (g.t || 0) < 8000) continue;                          // appena creata: il database non l'ha ancora mostrata
+      mark(g.k, true); delete gal[id]; changed = true; bought++;
+    }
+    if (!changed) return;
+    d.gal = gal;
+    this.applying = true;
+    try {
+      // tutto preso se in GalleggiApp non resta da comprare niente di questa lista (dispensa di casa esclusa)
+      const { list } = buildShopList();
+      const openGa = new Set([...this.items.values()].filter((i) => !i.done).map((i) => normTxt(i.name)));
+      const left = list.filter((x) => !d.checked[x.key] && !isPantryItem(x)).map((x) => x.name).concat(d.extra.filter((x) => !x.done).map((x) => x.text.split(' · ')[0]));
+      const allTaken = !left.some((n) => openGa.has(normTxt(n)));
+      if (bought && allTaken && (d.plan.length || d.extra.length)) { Shop.save({ plan: [], checked: {}, extra: [], hideDone: d.hideDone, gal: {} }); toast('Spesa chiusa in GalleggiApp: lista svuotata ✓', 4000); }
+      else Shop.save(d);
+    } finally { this.applying = false; }
+    if (location.hash === '#/spesa') shopRedraw(); else if (!location.hash || location.hash === '#/') renderHome($('#app'));
   }
 };
 window.__cloud = Cloud;
@@ -2520,7 +2648,7 @@ const S = {
   importTab: 'link', importUrl: '',
   cook: null
 };
-async function loadRecipes() { S.recipes = (await DB.all()).map(normalizeRecipe); updCartBadge(); }
+async function loadRecipes() { S.recipes = (await DB.all()).map(normalizeRecipe); updCartBadge(); if (typeof Gal !== 'undefined' && Shop.get().plan.length) Gal.queue(); }
 
 function setMastAction(html = '') { $('#mastAction').innerHTML = html; }
 function setNav(name) { $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === name)); }
@@ -3110,8 +3238,8 @@ async function runImport(kind) {
    LISTA DELLA SPESA
    ========================================================= */
 const Shop = {
-  get() { const d = settings.get('shop', null) || {}; return { plan: Array.isArray(d.plan) ? d.plan : [], checked: d.checked || {}, extra: Array.isArray(d.extra) ? d.extra : [], hideDone: !!d.hideDone }; },
-  save(d) { settings.set('shop', d); updCartBadge(); },
+  get() { const d = settings.get('shop', null) || {}; return { plan: Array.isArray(d.plan) ? d.plan : [], checked: d.checked || {}, extra: Array.isArray(d.extra) ? d.extra : [], hideDone: !!d.hideDone, gal: d.gal || {} }; },
+  save(d) { if (!d.gal) d.gal = this.get().gal; settings.set('shop', d); updCartBadge(); if (!Gal.applying) Gal.queue(); },
   has(id) { return this.get().plan.some((p) => p.id === id); },
   add(id, servings) { const d = this.get(); const p = d.plan.find((x) => x.id === id); if (p) p.servings = servings; else d.plan.push({ id, servings }); this.save(d); },
   remove(id) { const d = this.get(); d.plan = d.plan.filter((x) => x.id !== id); this.save(d); },
@@ -3214,6 +3342,8 @@ function renderShop(app) {
   const total = list.length + d.extra.length;
   app.innerHTML = `
   <h1 style="margin-top:16px">Lista della spesa</h1>
+  ${galStatusHtml()}
+  ${total && done === total ? `<div class="alltaken">${ic('check')}<span><b>Hai preso tutto!</b><small>Chiudi la spesa e la lista si svuota.</small></span><button class="btn sm primary" data-act="shop-close">Chiudi la spesa</button></div>` : ''}
   <div class="sectionhead" style="margin-top:12px"><span class="num">1</span><h2>Cosa cucini</h2><span class="aside"><button class="btn sm" data-act="shop-pick">${ic('plus')} Ricette</button></span></div>
   <div class="card">
     ${plan.length ? plan.map(({ p, r }) => `
@@ -3244,12 +3374,36 @@ function renderShop(app) {
     <div class="chipinput" style="margin-top:12px"><input type="text" id="shopIn" placeholder="Aggiungi altro (es. carta forno, detersivo)"><button class="btn sm" data-act="shop-xadd">${ic('plus')}</button></div>
   </div>
   ${list.length ? `<p class="small dim" style="margin:8px 2px 0">Le quantità sono già sommate tra le ricette e calcolate per le persone indicate. Spunta quello che hai già in casa o che hai preso.</p>` : ''}
-  ${plan.length || d.extra.length ? `<button class="btn ghost danger block" style="margin-top:16px" data-act="shop-clear">${ic('trash')} Svuota la lista</button>` : ''}`;
+  ${plan.length || d.extra.length ? `<button class="btn primary block" style="margin-top:16px" data-act="shop-close">${ic('check')} Ho fatto la spesa: chiudi la lista</button>
+  <button class="btn ghost danger block" style="margin-top:8px" data-act="shop-clear">${ic('trash')} Svuota la lista</button>` : ''}`;
   const inp = $('#shopIn'); if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ACT['shop-xadd'](); } });
   $$('[data-shopserv]').forEach((el) => el.addEventListener('change', () => {
     const n = Math.round(num(el.value)); if (!n || n < 1 || n > 200) { renderShop(app); return; }
     Shop.add(el.dataset.shopserv, n); shopRedraw();
   }));
+}
+function galStatusHtml() {
+  if (!Cloud.user) return `<div class="galbar">${ic('cart')}<span>Vuoi la lista anche in <b>GalleggiApp</b>? <a href="#" data-act="sync-go">Accedi con Google in Altro</a> e diventa un'unica lista.</span></div>`;
+  const on = settings.get('gal_on', true);
+  const n = Object.keys(Shop.get().gal || {}).length;
+  return `<div class="galbar ${on ? 'on' : ''}">${ic(on ? 'check' : 'cart')}<span>${on ? `Lista unica con <b>GalleggiApp</b>${n ? ` · ${n} ${n === 1 ? 'voce' : 'voci'} là` : ''}. Al supermercato apri GalleggiApp: quello che spunti risulta preso anche qui.` : 'Non viene mandata a <b>GalleggiApp</b>.'}</span><button class="btn sm ${on ? 'ghost' : ''}" data-act="gal-toggle">${on ? 'Scollega' : 'Collega'}</button></div>`;
+}
+async function shopClose() {
+  const { list, d } = buildShopList();
+  const left = list.filter((x) => !d.checked[x.key] && !isPantryItem(x)).map((x) => (x.label === 'q.b.' ? x.name : x.name + ' · ' + x.label)).concat(d.extra.filter((x) => !x.done).map((x) => x.text));
+  // le voci già spuntate in GalleggiApp restano a lei (le toglie "Ho finito la spesa"); quelle non prese le toglie Gal.sync()
+  const gal = Object.fromEntries(Object.entries(d.gal || {}).filter(([id]) => { const c = Gal.items && Gal.items.get(id); return c && !c.done; }));
+  const fresh = (extra) => ({ plan: [], checked: {}, extra, hideDone: d.hideDone, gal });
+  if (!left.length) {
+    if (!(await confirmBox('Chiudere la spesa? La lista si svuota e riparti da zero.', 'Chiudi la spesa'))) return;
+    Shop.save(fresh([])); toast('Spesa chiusa ✓'); shopRedraw(); return;
+  }
+  const m = openModal('Chiudi la spesa', `<p style="margin-top:0">Ci ${left.length === 1 ? 'è ancora 1 cosa' : 'sono ancora ' + left.length + ' cose'} da prendere:</p>
+    <ul class="small" style="margin:0 0 12px;padding-left:18px">${left.slice(0, 8).map((x) => `<li>${esc(x)}</li>`).join('')}${left.length > 8 ? `<li>… e altre ${left.length - 8}</li>` : ''}</ul>
+    <div class="stack"><button class="btn primary block" id="clKeep">Tienile per la prossima spesa</button><button class="btn block" id="clAll">Svuota tutto</button></div>`, (m) => {
+    $('#clKeep', m).onclick = () => { Shop.save(fresh(left.map((t) => ({ text: t, done: false })))); closeModal(); toast('Spesa chiusa: le cose mancanti restano in lista'); shopRedraw(); };
+    $('#clAll', m).onclick = () => { Shop.save(fresh([])); closeModal(); toast('Spesa chiusa ✓'); shopRedraw(); };
+  });
 }
 function shopRedraw() { const y = window.scrollY; renderShop($('#app')); window.scrollTo(0, y); }
 function openShopPicker() {
@@ -4152,7 +4306,9 @@ const ACT = {
   'shop-hide': () => { const d = Shop.get(); d.hideDone = !d.hideDone; Shop.save(d); shopRedraw(); },
   'shop-share': async () => { const t = shopText(); if (navigator.share) { try { await navigator.share({ title: 'Lista della spesa', text: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast('Lista copiata'); } catch { toast('Copia non riuscita'); } } },
   'shop-copy': async () => { try { await navigator.clipboard.writeText(shopText()); toast('Lista copiata ✓'); } catch { toast('Copia non riuscita'); } },
-  'shop-clear': async () => { if (!(await confirmBox('Svuotare la lista della spesa (ricette, spunte e voci aggiunte)?', 'Svuota', true))) return; Shop.save({ plan: [], checked: {}, extra: [], hideDone: false }); shopRedraw(); },
+  'shop-close': () => shopClose(),
+  'gal-toggle': () => { settings.set('gal_on', !settings.get('gal_on', true)); if (settings.get('gal_on', true)) Gal.queue(100); else Gal.unlink(); shopRedraw(); },
+  'shop-clear': async () => { if (!(await confirmBox('Svuotare la lista della spesa (ricette, spunte e voci aggiunte)?', 'Svuota', true))) return; Shop.save({ plan: [], checked: {}, extra: [], hideDone: false, gal: Shop.get().gal }); shopRedraw(); },
   'card-edit': (a) => { location.hash = '#/modifica/' + encodeURIComponent(a.dataset.id); },
   'card-del': async (a) => { const r = S.recipes.find((x) => x.id === a.dataset.id); if (!r || !(await confirmBox('Eliminare "' + r.title + '"? Non si può annullare.', 'Elimina', true))) return; await DB.del(r.id); Shop.remove(r.id); await loadRecipes(); toast('Ricetta eliminata'); if (location.hash.startsWith('#/ricette')) renderBook($('#app')); else renderHome($('#app')); },
   'wz-tog': (a) => { const w = wzState(); const k = a.dataset.k, v = a.dataset.v; w[k] = w[k].includes(v) ? w[k].filter((x) => x !== v) : w[k].concat(v); a.classList.toggle('on'); },

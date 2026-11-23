@@ -1,9 +1,9 @@
 {
-  "version": "1.13.0",
-  "date": "20 novembre 2026",
+  "version": "1.14.0",
+  "date": "23 novembre 2026",
   "items": [
-    "Sincronizzazione tra dispositivi: in Altro accedi con Google (stesso account e stesso spazio Firebase di GalleggiApp) e ritrovi ricette, foto, lista della spesa, esigenze di casa, dispensa e preferenze su telefono, PC e tablet, aggiornate in tempo reale.",
-    "L'app continua a funzionare anche offline: le modifiche fatte senza rete vengono inviate appena torna la connessione, e vince sempre la più recente.",
-    "Le ricette già presenti sul telefono vengono caricate da sole al primo accesso; si può portare anche la chiave AI sugli altri dispositivi, così sul PC non va reinserita."
+    "Lista della spesa unica con GalleggiApp: quello che metti in lista qui compare da solo nella lista di GalleggiApp, nel reparto giusto e con la ricetta di provenienza (es. \"Guanciale · 150 g · Carbonara\"). Le cose della dispensa di casa (sale, olio… q.b.) non vengono mandate.",
+    "Al supermercato basta GalleggiApp: quello che spunti là risulta preso anche qui, e quando registri la spesa (\"Ho finito la spesa\") la lista di In Cucina si svuota da sola.",
+    "Nuovo pulsante \"Ho fatto la spesa: chiudi la lista\": svuota la lista; se manca ancora qualcosa ti chiede se tenerlo per la prossima volta. Quando hai spuntato tutto compare l'avviso \"Hai preso tutto!\"."
   ]
 }
