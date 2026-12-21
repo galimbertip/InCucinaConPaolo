@@ -1,9 +1,7 @@
 {
-  "version": "1.14.0",
-  "date": "23 novembre 2026",
+  "version": "1.14.1",
+  "date": "21 dicembre 2026",
   "items": [
-    "Lista della spesa unica con GalleggiApp: quello che metti in lista qui compare da solo nella lista di GalleggiApp, nel reparto giusto e con la ricetta di provenienza (es. \"Guanciale · 150 g · Carbonara\"). Le cose della dispensa di casa (sale, olio… q.b.) non vengono mandate.",
-    "Al supermercato basta GalleggiApp: quello che spunti là risulta preso anche qui, e quando registri la spesa (\"Ho finito la spesa\") la lista di In Cucina si svuota da sola.",
-    "Nuovo pulsante \"Ho fatto la spesa: chiudi la lista\": svuota la lista; se manca ancora qualcosa ti chiede se tenerlo per la prossima volta. Quando hai spuntato tutto compare l'avviso \"Hai preso tutto!\"."
+    "Quando l'app si aggiorna non cancella più le copie offline delle altre app GPverse (stanno tutte su galimbertip.github.io e condividono le cache)"
   ]
 }

@@ -1,7 +1,7 @@
 // In Cucina con Paolo — service worker
 // Rete prima (sempre rivalidata col server, così gli aggiornamenti arrivano subito),
 // cache come riserva quando sei offline. Le chiamate esterne (AI, siti) non vengono toccate.
-const CACHE = 'incucina-v1.14.0';
+const CACHE = 'incucina-v1.14.1';
 const SHELL = [
   './',
   './index.html',
@@ -23,7 +23,7 @@ self.addEventListener('message', (e) => { if (e.data === 'skipWaiting') self.ski
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('incucina-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
