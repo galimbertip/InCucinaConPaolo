@@ -52,3 +52,8 @@ Non c'è una suite nel repo. Si testa con Playwright (Chromium) servendo la cart
 simulando Gemini/Open Food Facts con `page.route` e Firebase con moduli finti al posto degli URL gstatic
 (store in memoria con `collection/doc/setDoc/deleteDoc/getDoc/onSnapshot` e un `onAuthStateChanged` che restituisce un utente finto).
 Prima di pubblicare: controllo sintassi dello script, prova del flusso toccato, screenshot a 400 px di larghezza (telefono).
+
+## Prima volta su una cartella senza git
+Se la cartella non è ancora un repository (manca `.git`), collegala a GitHub prima di lavorare:
+`git init -b main && git remote add origin https://github.com/galimbertip/InCucinaConPaolo.git && git fetch origin && git reset origin/main`
+(i file restano come sono; poi `git status` deve risultare pulito). Prima di ogni modifica: `git pull --rebase`.
