@@ -3,6 +3,11 @@
   In Cucina con Paolo — GPverse
   Cronologia versioni (schema V.major.minor.patch)
 
+  v1.15.0 — 31 dicembre 2026
+    - Stampa/PDF (printRecipe, @media print), foto dei passaggi dai siti
+      (pageStepImages + attachStepPhotos), "Le mie modifiche" (r.mods),
+      sostituzioni e note AI filtrate sulle esigenze scelte (cleanNeedsOk).
+
   v1.14.1 — 21 dicembre 2026
     - Lista unica con GalleggiApp (users/{uid}/shopping, src:'incucina',
       id ic_<hash>), spunte e chiusura in GalleggiApp riportate qui,
@@ -255,6 +260,52 @@ textarea{min-height:80px;resize:vertical;line-height:1.45}
 .sectionhead .aside{margin-left:auto}
 
 /* Home */
+#printdoc{display:none}
+@media print{
+  @page{size:A4;margin:14mm 13mm}
+  body{background:#fff!important;color:#111!important}
+  body>*:not(#printdoc){display:none!important}
+  #printdoc{display:block!important;font:11pt/1.45 Inter,system-ui,sans-serif;color:#111}
+  #printdoc h1{font:700 22pt/1.15 "Space Grotesk",system-ui,sans-serif;margin:2px 0 6px;color:#111}
+  #printdoc h2{font:700 13pt "Space Grotesk",system-ui,sans-serif;margin:0 0 6px;padding-bottom:3px;border-bottom:2px solid #0e7c86;color:#0b5f66}
+  #printdoc h3{font:700 11pt "Space Grotesk",system-ui,sans-serif;margin:0 0 4px;color:#0b5f66}
+  #printdoc h4{font-size:10pt;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.06em;color:#555}
+  #printdoc ul{margin:0;padding-left:16px}
+  #printdoc li{margin:2px 0;break-inside:avoid}
+  .ph{display:flex;align-items:center;gap:8px;font:600 9pt "Space Grotesk",sans-serif;color:#555;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:10px}
+  .ph img{width:20px;height:20px;border-radius:5px}
+  .ph .gp{margin-left:auto;letter-spacing:.18em;color:#0e7c86}
+  .ptop{display:grid;gap:14px}.ptop.withimg{grid-template-columns:1fr 62mm}
+  .pcover{width:62mm;height:48mm;object-fit:cover;border-radius:8px}
+  .pcat{font:600 8.5pt "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#0e7c86}
+  .pdesc{margin:0 0 6px;color:#333}
+  .pmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:9.5pt;color:#333}
+  .pneeds{margin-top:6px;font-size:9.5pt;color:#8a4b00}
+  .pcols{display:grid;grid-template-columns:62mm 1fr;gap:16px;margin-top:14px}
+  .pq{font-weight:700}
+  .psub{font-size:8.5pt;color:#8a4b00}
+  .pmod{font-size:9pt;color:#5b2a86;font-style:italic;margin-top:2px}
+  .pstep{display:grid;grid-template-columns:20px 1fr;gap:8px;margin:0 0 9px;break-inside:avoid}
+  .pn{width:20px;height:20px;border-radius:50%;background:#0e7c86;color:#fff;font:700 9pt/20px "Space Grotesk",sans-serif;text-align:center}
+  .pbadge,.pcue{font-size:9pt;color:#444;margin-top:2px}.pcue{font-style:italic}
+  .pstimg{display:block;width:62mm;max-height:46mm;object-fit:cover;border-radius:6px;margin-top:5px}
+  .pbox{border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-top:12px;break-inside:avoid}
+  .pbox p{margin:0 0 6px}
+  .pmods{border-color:#c9b3e0;background:#f8f4fc}
+  .pdate{color:#777;font-size:8.5pt}
+  .pfoot{margin-top:16px;padding-top:6px;border-top:1px solid #ddd;font-size:8pt;color:#777}
+}
+.modscard{margin:12px 0 4px;padding:10px 12px;border-radius:var(--r);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.modscard-h{display:flex;align-items:center;gap:8px}
+.modscard-h>svg{width:18px;height:18px;color:var(--accent);flex:none}
+.modscard-h .btn{margin-left:auto}
+.modlist{list-style:none;margin:8px 0 0;padding:0}
+.modlist li{border-top:1px solid var(--line);padding:6px 0;font-size:.92rem}
+.modrow{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;width:100%}
+.modn{display:flex;gap:6px;align-items:flex-start;margin-top:4px;font-size:.86rem;color:var(--accent)}
+.modn svg{width:14px;height:14px;flex:none;margin-top:3px}
+.ckmod{display:flex;gap:10px;align-items:center;font-size:.95rem;margin-top:10px;text-align:left}
+.ckmod input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .galbar{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:.86rem}
 .galbar>svg{width:18px;height:18px;color:var(--dim);flex:none}
 .galbar.on{background:color-mix(in srgb,var(--ok) 8%,var(--panel));border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
@@ -661,8 +712,14 @@ body.cooking .timers{bottom:auto;top:calc(var(--safe-t) + 74px)}
 /* =========================================================
    In Cucina con Paolo — GPverse
    ========================================================= */
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.15.0';
 const CHANGELOG = [
+  { v: '1.15.0', d: '31 dicembre 2026', items: [
+    'Stampa o salva in PDF: dal menu ⋯ della ricetta crei una scheda pulita da stampare, con le dosi per le persone scelte, le foto (copertina e passaggi), le tue modifiche e, se vuoi, i valori nutrizionali. Su Android scegli "Salva come PDF" nella finestra di stampa.',
+    'Quando importi una ricetta da un sito, se il sito ha le foto dei passaggi le metto accanto al passaggio giusto.',
+    'Le mie modifiche: nella ricetta puoi annotare cosa hai cambiato (es. "80 g di zucchero invece di 100"), per tutta la ricetta, per un ingrediente o per un passaggio. Le ritrovi accanto all\'ingrediente o al passaggio, in modalità cucina e nel PDF. A fine cottura puoi salvare l\'appunto anche come modifica.',
+    'Esigenze a tavola: le proposte e le sostituzioni tengono conto solo delle esigenze che hai scelto (se scegli lattosio, niente più consigli per celiaci). In "Cosa cucino?" le esigenze di casa sono già accese ma le puoi spegnere.'
+  ] },
   { v: '1.14.1', d: '21 dicembre 2026', items: [
     "Quando l'app si aggiorna non cancella più le copie offline delle altre app GPverse (stanno tutte su galimbertip.github.io e condividono le cache)",
   ] },
@@ -1229,6 +1286,7 @@ function normalizeRecipe(r) {
   o.critical = (o.critical || []).filter((c) => c && (c.problem || c.fix)).map((c) => ({ problem: c.problem || '', fix: c.fix || '' }));
   o.source = Object.assign({ type: 'manual', url: '', author: '', videoId: '' }, o.source || {});
   o.log = Array.isArray(o.log) ? o.log : [];
+  o.mods = Array.isArray(o.mods) ? o.mods.filter((m) => m && m.text) : [];
   o.warnings = Array.isArray(o.warnings) ? o.warnings : [];
   if (!CATEGORIES.includes(o.category)) o.category = 'altro';
   if (!DIFFICULTIES.includes(o.difficulty)) o.difficulty = 'media';
@@ -1707,13 +1765,71 @@ function findJsonLdRecipe(html) {
     if (o.mainEntity) walk(o.mainEntity);
   };
   $$('script[type="application/ld+json"]', doc).forEach((s) => { try { walk(JSON.parse(s.textContent.trim())); } catch {} });
+  const stepImgs = pageStepImages(doc, found[0], html);
   const meta = (p) => { const m = doc.querySelector(`meta[property="${p}"],meta[name="${p}"]`); return m ? m.getAttribute('content') : ''; };
   // testo leggibile della pagina, per l'AI
   $$('script,style,noscript,svg,iframe,header,footer,nav,form,aside', doc).forEach((n) => n.remove());
   $$('br', doc).forEach((n) => n.replaceWith('\n'));
   $$('p,li,div,h1,h2,h3,h4,h5,h6,tr,dt,dd,section,article,figcaption,blockquote', doc).forEach((n) => n.append('\n'));
   const text = (doc.body ? doc.body.textContent : '').replace(/\s+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+/g, ' ').trim().slice(0, 40000);
-  return { recipe: found[0] || null, ogImage: meta('og:image'), ogTitle: meta('og:title'), ogDesc: meta('og:description') || meta('description'), text };
+  return { recipe: found[0] || null, ogImage: meta('og:image'), ogTitle: meta('og:title'), ogDesc: meta('og:description') || meta('description'), text, stepImgs };
+}
+/* Foto dei passaggi: dai dati strutturati (HowToStep.image) o, se mancano, dalle immagini dentro il procedimento della pagina */
+function pageStepImages(doc, ld, html) {
+  const base = (() => { try { const b = doc.querySelector('link[rel="canonical"]'); return b ? b.href : ''; } catch { return ''; } })();
+  const abs = (u) => { try { return new URL(u, base || undefined).href; } catch { return /^https?:/.test(u) ? u : ''; } };
+  const out = [];
+  if (ld) {
+    const walk = (list) => (Array.isArray(list) ? list : [list]).forEach((x) => {
+      if (!x || typeof x !== 'object') return;
+      if (x['@type'] === 'HowToSection') return walk(x.itemListElement);
+      const img = ldImage(x.image); if (img) out.push({ text: ldText(x.text || x.name), img: abs(img) });
+    });
+    walk(ld.recipeInstructions || []);
+  }
+  if (out.length) return out.slice(0, 16);
+  const RX = /step|passagg|procediment|preparazion|istruzion|instruction|method|direction/i;
+  const seen = new Set();
+  $$('img', doc).forEach((im) => {
+    let src = im.getAttribute('data-src') || im.getAttribute('data-lazy-src') || im.getAttribute('data-original') || im.getAttribute('src') || '';
+    if (!src && im.getAttribute('srcset')) src = im.getAttribute('srcset').split(',').pop().trim().split(' ')[0];
+    if (!src || src.startsWith('data:') || /logo|avatar|icon|sprite|pixel|banner|\.svg|\.gif/i.test(src)) return;
+    const w = +im.getAttribute('width') || 0; if (w && w < 120) return;
+    let box = im.parentElement, ok = false, txtBox = null;
+    for (let d = 0; box && d < 6; d++, box = box.parentElement) {
+      const sig = (box.className && box.className.baseVal === undefined ? box.className : '') + ' ' + (box.id || '');
+      if (!txtBox && (box.textContent || '').trim().length > 40) txtBox = box;
+      if (RX.test(sig)) { ok = true; break; }
+    }
+    if (!ok || !txtBox) return;
+    const u = abs(src); if (!u || seen.has(u)) return; seen.add(u);
+    out.push({ text: (txtBox.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 500), img: u });
+  });
+  return out.length >= 2 ? out.slice(0, 16) : [];
+}
+/* abbina ogni foto al passaggio con il testo più simile; scarica solo quelle abbinate */
+async function attachStepPhotos(r, imgs, log) {
+  if (!imgs || !imgs.length) return;
+  const words = (t) => new Set(normTxt(t).split(' ').filter((w) => w.length > 3));
+  const steps = r.phases.flatMap((p) => p.steps);
+  if (!steps.length) return;
+  const used = new Set(); const plan = [];
+  imgs.forEach((im, idx) => {
+    const a = words(im.text); let best = null, bs = 0;
+    steps.forEach((st, si) => {
+      if (used.has(st.id) || st.photo) return;
+      const b = words(st.text); if (!a.size || !b.size) return;
+      let common = 0; b.forEach((w) => { if (a.has(w)) common++; });
+      const sc = common / Math.min(a.size, b.size) - Math.abs(si / steps.length - idx / imgs.length) * 0.15;
+      if (sc > bs) { bs = sc; best = st; }
+    });
+    if (best && bs >= 0.3) { used.add(best.id); plan.push([best, im.img]); }
+  });
+  if (!plan.length) return;
+  const s = log('Scarico le foto dei passaggi (' + plan.length + ')');
+  for (const [st, url] of plan.slice(0, 12)) { const ph = await remoteToPhoto(url); if (ph && ph.startsWith('data:')) st.photo = ph; }
+  const got = plan.filter(([st]) => st.photo).length;
+  if (got) s.ok(got + ' foto nei passaggi'); else s.ko('Non sono riuscito a scaricarle');
 }
 function ldImage(img) {
   if (!img) return '';
@@ -1834,6 +1950,8 @@ async function importWeb(url, log, pick) {
     if (page && page.recipe) {
       const r = fromJsonLd(page.recipe, url);
       const s2 = log('Scarico la foto'); r.photo = await remoteToPhoto(photoUrl); s2.ok();
+      r.phases.forEach((p) => p.steps.forEach((st) => { st.photo = ''; }));   // le scarico sotto, abbinate ai passaggi
+      await attachStepPhotos(r, page.stepImgs, log);
       return r;
     }
     throw Object.assign(new Error('Questa pagina non ha dati di ricetta leggibili: serve la chiave AI (gratuita) per convertirla. La trovi in Impostazioni.'), { code: 'nokey' });
@@ -1869,6 +1987,7 @@ async function importWeb(url, log, pick) {
   if (page) reconcileDoses(r, page.recipe ? (page.recipe.recipeIngredient || []).map(ldText).join('\n') + '\n' + (page.recipe.recipeYield ? 'per ' + String(Array.isArray(page.recipe.recipeYield) ? page.recipe.recipeYield[0] : page.recipe.recipeYield).match(/\d+/)?.[0] + ' persone' : '') : page.text);
   const s4 = log('Scarico la foto');
   r.photo = await remoteToPhoto(photoUrl); s4.ok(r.photo ? '' : 'Nessuna foto trovata');
+  if (page && page.stepImgs) await attachStepPhotos(r, page.stepImgs, log);
   return r;
 }
 
@@ -2185,7 +2304,7 @@ function needsList(n) { return NEEDS_FLAGS.filter(([k]) => n[k]).map(([, l]) => 
 function kcalRef() { return +settings.get('kcal_ref', 0) || +(settings.get('diet_profile', {}) || {}).kcal || 2000; }
 function profileText(n) {
   const a = needsList(n);
-  return (a.length ? 'A tavola ci sono persone con queste esigenze: ' + a.join('; ') + '.' : 'Nessuna esigenza alimentare particolare indicata.') + (n.note ? ' Note sugli ospiti: ' + n.note + '.' : '') + ' Fabbisogno di riferimento: ' + kcalRef() + ' kcal al giorno.';
+  return (a.length ? 'A tavola ci sono persone con queste esigenze: ' + a.join('; ') + '. Considera SOLO queste: non proporre sostituzioni o avvisi per esigenze non indicate (per esempio niente "senza glutine" se la celiachia non c\'è, niente "senza lattosio" se il lattosio non c\'è).' : 'Nessuna esigenza alimentare particolare indicata: non proporre sostituzioni per intolleranze.') + (n.note ? ' Note sugli ospiti: ' + n.note + '.' : '') + ' Fabbisogno di riferimento: ' + kcalRef() + ' kcal al giorno.';
 }
 /* Sostituzioni per le esigenze: tabella pronta (immediata) + quelle più precise del nutrizionista */
 const ALREADY_OK = /senza (lattosio|glutine)|delattosat|gluten ?free|vegetal|di soia|di riso|di mandorl|di avena|di cocco|di mais|di grano saraceno|di ceci|di quinoa|di miglio|di castagn|di teff|di sorgo|0% lattosio|zero lattosio/;
@@ -2242,6 +2361,28 @@ function activeNeedKeys(n) {
   if (k.has('vegano')) k.delete('vegetariano');
   return k;
 }
+function aiNeedKey(f) {
+  const t = normTxt(f || '');
+  if (/lattos/.test(t)) return 'lattosio';
+  if (/celia|glut/.test(t)) return 'celiachia';
+  if (/vegan/.test(t)) return 'vegano';
+  if (/vegetar/.test(t)) return 'vegetariano';
+  if (/diabet/.test(t)) return 'diabete';
+  const al = ALLERGENS.map(([k]) => k).find((k) => t.includes(normTxt(k)));
+  return al ? (al === 'glutine' ? 'celiachia' : al) : '';
+}
+/* toglie dalle note dell'AI le frasi su esigenze che non sono state scelte */
+function cleanNeedsOk(txt, n) {
+  if (!txt) return '';
+  const keys = activeNeedKeys(n);
+  const drop = [];
+  if (!keys.has('celiachia')) drop.push(/glutin|celiac|gluten/i);
+  if (!keys.has('lattosio') && !keys.has('latte')) drop.push(/lattos/i);
+  if (!keys.has('vegano')) drop.push(/\bvegan/i);
+  if (!keys.has('diabete')) drop.push(/diabet/i);
+  if (!drop.length) return txt;
+  return String(txt).split(/(?<=[.;])\s+/).filter((p) => !drop.some((re) => re.test(p))).join(' ').replace(/[;,]\s*$/, '').trim();
+}
 function subsFor(r) {
   const n = recipeNeeds(r); const keys = activeNeedKeys(n); const out = {};
   if (!keys.size) return out;
@@ -2251,8 +2392,9 @@ function subsFor(r) {
   ai.forEach((x) => {
     if (!x || !x.ingredient) return;
     const ing = matchIngredient(r, x.ingredient); if (!ing) return;
-    const need = normTxt(x.for || '').includes('lattos') ? 'lattosio' : normTxt(x.for || '').includes('celia') || normTxt(x.for || '').includes('glut') ? 'celiachia' : (x.for || 'ospiti');
-    add(ing.id, { need, sub: x.replace || null, note: x.note || '', src: 'ai' });
+    const need = aiNeedKey(x.for);
+    if (need ? !keys.has(need) : !n.note) return;                    // solo le esigenze scelte per questa ricetta
+    add(ing.id, { need: need || (x.for || 'ospiti'), sub: x.replace || null, note: x.note || '', src: 'ai' });
   });
   allIngredients(r).forEach((i) => {
     const t = ' ' + normTxt(i.name + ' ' + (i.prep || '')).replace(/brisee/g, 'brisée') + ' ';
@@ -2873,6 +3015,7 @@ function recipeHtml(r, v) {
   ${r.warnings.length ? `<div class="notice"><b>Da verificare:</b> ${r.warnings.map(esc).join(' · ')}</div>` : ''}
   ${needsBarHtml(r)}
   ${adaptBoxHtml(r)}
+  ${isDraft ? '' : modsCardHtml(r, true)}
   ${recipeNeeds(r).diabete && r.nutrition && r.nutrition.data ? `<div class="metarow"><span class="meta-pill">${ic('gauge')} Carboidrati <b>${n1(r.nutrition.data.perPortion.carbs)} g</b> a porzione</span><span class="meta-pill"><b>${Math.round(r.nutrition.data.perPortion.kcal || 0)}</b> kcal</span></div>` : ''}
 
   ${(r.equipment.length || r.critical.length) ? `
@@ -2884,7 +3027,7 @@ function recipeHtml(r, v) {
 
   <div class="sectionhead"><span class="num">${(r.equipment.length || r.critical.length) ? 2 : 1}</span><h2>Ingredienti</h2><span class="aside small dim">${ings.length ? `pronti ${doneIngs}/${ings.length}` : ''}</span></div>
   <div class="card">
-    ${ings.length ? r.components.map((c) => c.ingredients.length ? `${c.name ? `<div class="group-name">${esc(c.name)}</div>` : ''}<ul class="checklist">${c.ingredients.map((i) => `<li class="${v.ings[i.id] ? 'done' : ''}" data-act="chk-ing" data-id="${r.id}" data-i="${i.id}"><span class="box">${ic('check')}</span><span class="t">${ingLine(i, k, SUBS[i.id])}</span></li>`).join('')}</ul>` : '').join('') : '<div class="dim">Nessun ingrediente.</div>'}
+    ${ings.length ? r.components.map((c) => c.ingredients.length ? `${c.name ? `<div class="group-name">${esc(c.name)}</div>` : ''}<ul class="checklist">${c.ingredients.map((i) => `<li class="${v.ings[i.id] ? 'done' : ''}" data-act="chk-ing" data-id="${r.id}" data-i="${i.id}"><span class="box">${ic('check')}</span><span class="t">${ingLine(i, k, SUBS[i.id])}${modInlineHtml(r, 'i:' + i.id)}</span></li>`).join('')}</ul>` : '').join('') : '<div class="dim">Nessun ingrediente.</div>'}
     ${ings.length ? `<p class="small dim" style="margin:10px 0 0">Spunta gli ingredienti man mano che li prepari e li metti sul piano: è la tua <i>mise en place</i>.</p>` : ''}
   </div>
 
@@ -2909,6 +3052,115 @@ function recipeHtml(r, v) {
     <div><h3>Diario</h3>${r.log.length ? `<ul class="log">${r.log.slice().reverse().map((l) => `<li><b>${new Date(l.date).toLocaleDateString('it-IT')}</b> ${l.rating ? starsHtml(l.rating) : ''}${l.note ? ' — ' + esc(l.note) : ''}</li>`).join('')}</ul>` : '<p class="dim small" style="margin:0">Quando finisci di cucinarla con "Inizia a cucinare" puoi lasciare un voto e un appunto per la prossima volta.</p>'}</div>
   </div>`;
 }
+/* Le mie modifiche: appunti su cosa hai cambiato, legati a tutta la ricetta, a un ingrediente o a un passaggio */
+function modsFor(r, ref) { return (r.mods || []).filter((m) => m.ref === ref); }
+function modRefLabel(r, ref) {
+  if (!ref) return 'Tutta la ricetta';
+  if (ref.startsWith('i:')) { const i = findIng(r, ref.slice(2)); return i ? 'Ingrediente: ' + i.name : 'Tutta la ricetta'; }
+  if (ref.startsWith('s:')) { let n = 0, lab = ''; r.phases.forEach((p) => p.steps.forEach((st) => { n++; if (st.id === ref.slice(2)) lab = 'Passo ' + n; })); return lab || 'Tutta la ricetta'; }
+  return 'Tutta la ricetta';
+}
+function modRefValid(r, ref) { return !ref || modRefLabel(r, ref) !== 'Tutta la ricetta'; }
+function modInlineHtml(r, ref) { return modsFor(r, ref).map((m) => `<span class="modn">${ic('edit')}<span><b>Tua modifica:</b> ${esc(m.text)}</span></span>`).join(''); }
+function modsCardHtml(r, saved) {
+  const list = (r.mods || []).slice().sort((a, b) => b.t - a.t);
+  return `<div class="modscard">
+    <div class="modscard-h">${ic('edit')}<b>Le mie modifiche</b>${saved ? `<button class="btn sm" data-act="mod-add" data-id="${r.id}">${ic('plus')} Annota</button>` : ''}</div>
+    ${list.length ? `<ul class="modlist">${list.map((m) => `<li><button class="modrow" data-act="mod-edit" data-id="${r.id}" data-m="${m.id}"><span class="small dim">${esc(new Date(m.t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(modRefLabel(r, modRefValid(r, m.ref) ? m.ref : ''))}</span><span>${esc(m.text)}</span></button></li>`).join('')}</ul>`
+      : `<p class="small dim" style="margin:4px 0 0">Hai cambiato qualcosa (dosi, tempi, un ingrediente)? Annotalo: lo ritrovi qui, accanto all'ingrediente o al passaggio, in modalità cucina e nel PDF.</p>`}
+  </div>`;
+}
+function openModEditor(r, mod) {
+  const opts = [['', 'Tutta la ricetta']];
+  allIngredients(r).forEach((i) => opts.push(['i:' + i.id, 'Ingrediente: ' + i.name]));
+  let n = 0; r.phases.forEach((p) => p.steps.forEach((st) => { n++; opts.push(['s:' + st.id, 'Passo ' + n + ': ' + st.text.slice(0, 48) + (st.text.length > 48 ? '…' : '')]); }));
+  const cur = mod && modRefValid(r, mod.ref) ? mod.ref : (mod ? '' : (S.modRef || ''));
+  openModal(mod ? 'Modifica appunto' : 'Annota una modifica', `
+    <label class="f">Cosa hai cambiato?</label>
+    <textarea id="modTxt" rows="4" placeholder="Es. 80 g di zucchero invece di 100; 10 minuti in più di forno; aggiunto la scorza di limone">${esc(mod ? mod.text : '')}</textarea>
+    <label class="f" style="margin-top:10px">Riguarda</label>
+    <select id="modRef">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <div class="row" style="margin-top:14px">${mod ? `<button class="btn ghost danger" id="modDel">${ic('trash')} Elimina</button>` : ''}<button class="btn primary grow" id="modOk">Salva</button></div>`, (m) => {
+    setTimeout(() => $('#modTxt', m).focus(), 50);
+    $('#modOk', m).onclick = async () => {
+      const text = $('#modTxt', m).value.trim(); if (!text) { toast('Scrivi cosa hai cambiato'); return; }
+      const saved = S.recipes.find((x) => x.id === r.id); if (!saved) return;
+      saved.mods = saved.mods || [];
+      if (mod) Object.assign(saved.mods.find((x) => x.id === mod.id) || {}, { text, ref: $('#modRef', m).value });
+      else saved.mods.push({ id: uid(), t: Date.now(), text, ref: $('#modRef', m).value });
+      await DB.put(saved); closeModal(); toast('Modifica annotata ✓'); rerenderRecipe(r.id);
+    };
+    const del = $('#modDel', m); if (del) del.onclick = async () => {
+      const saved = S.recipes.find((x) => x.id === r.id); saved.mods = saved.mods.filter((x) => x.id !== mod.id);
+      await DB.put(saved); closeModal(); rerenderRecipe(r.id);
+    };
+  });
+}
+/* Stampa / PDF: impaginazione pulita su carta bianca; su Android dalla finestra di stampa si sceglie "Salva come PDF" */
+function openPrintDialog(r) {
+  const v = S.view[r.id] || newView(r);
+  const hasPhotos = !!(r.photo || r.phases.some((p) => p.steps.some((x) => x.photo)));
+  const hasNutri = !!(r.nutrition && r.nutrition.data && r.nutrition.data.perPortion);
+  openModal('Stampa o salva in PDF', `
+    <p class="small dim" style="margin-top:0">Dosi per <b>${fmtQty(v.servings, 'pz')} ${esc(r.servings.unit)}</b> (le cambi dal numero di persone nella ricetta).</p>
+    <div class="stack" style="gap:8px">
+      ${hasPhotos ? '<label class="ckmod"><input type="checkbox" id="prPh" checked> Con le foto</label>' : ''}
+      ${(r.mods || []).length ? '<label class="ckmod"><input type="checkbox" id="prMod" checked> Con le mie modifiche</label>' : ''}
+      ${hasNutri ? '<label class="ckmod"><input type="checkbox" id="prNu"> Con i valori nutrizionali</label>' : ''}
+      <label class="ckmod"><input type="checkbox" id="prNotes" checked> Con note e conservazione</label>
+    </div>
+    <button class="btn primary block" style="margin-top:14px" id="prGo">${ic('dl')} Crea il PDF</button>
+    <p class="small dim" style="margin:10px 0 0">Si apre la finestra di stampa: scegli la stampante oppure <b>Salva come PDF</b>.</p>`, (m) => {
+    $('#prGo', m).onclick = () => {
+      const o = { photos: !!($('#prPh', m) || {}).checked, mods: !!($('#prMod', m) || {}).checked, nutri: !!($('#prNu', m) || {}).checked, notes: !!($('#prNotes', m) || {}).checked };
+      closeModal(); printRecipe(r, scaleOf(r, v), o);
+    };
+  });
+}
+function printHtml(r, k, o) {
+  const SUBS = subsFor(r); const t = totalMin(r); const n = recipeNeeds(r); const nl = needsList(n);
+  const modTxt = (ref) => o.mods ? modsFor(r, ref).map((m) => `<div class="pmod">✎ ${esc(m.text)}</div>`).join('') : '';
+  const sub = (i) => (SUBS[i.id] || []).filter((x) => x.sub).map((x) => `<div class="psub">${esc(NEED_LABEL[x.need] || cap(x.need))}: usa ${esc(x.sub)}</div>`).join('');
+  const ing = (i) => { const q = i.qty != null ? fmtQty(i.qty * k, i.unit) : ''; const u = i.unit && !(i.unit === 'pz' && q) ? unitLabel(i.unit, i.qty * k) : ''; return `<li><span class="pq">${esc([q, u].filter(Boolean).join(' '))}</span> ${esc(i.name)}${i.prep ? ', ' + esc(i.prep) : ''}${i.optional ? ' <i>(facoltativo)</i>' : ''}${sub(i)}${modTxt('i:' + i.id)}</li>`; };
+  let num = 0;
+  const pp = o.nutri && r.nutrition && r.nutrition.data ? r.nutrition.data.perPortion || {} : null;
+  const generalMods = o.mods ? (r.mods || []).filter((m) => !m.ref || !modRefValid(r, m.ref)) : [];
+  return `<div class="ph"><img src="icons/icon-192.png" alt=""><span>In Cucina con Paolo</span><span class="gp">GPVERSE</span></div>
+  <div class="ptop ${o.photos && r.photo ? 'withimg' : ''}">
+    <div><div class="pcat">${esc(r.category)}</div><h1>${esc(r.title || 'Senza titolo')}</h1>
+      ${r.description ? `<p class="pdesc">${esc(r.description)}</p>` : ''}
+      <div class="pmeta"><span><b>${fmtQty(r.servings.amount * k, 'pz')}</b> ${esc(r.servings.unit)}</span>${r.times.prep ? `<span>Preparazione <b>${fmtMin(r.times.prep)}</b></span>` : ''}${r.times.cook ? `<span>Cottura <b>${fmtMin(r.times.cook)}</b></span>` : ''}${r.times.rest ? `<span>Riposo <b>${fmtMin(r.times.rest)}</b></span>` : ''}${t ? `<span>Totale <b>${fmtMin(t)}</b></span>` : ''}<span>Difficoltà <b>${esc(r.difficulty)}</b></span></div>
+      ${nl.length ? `<div class="pneeds">Adattata per: <b>${esc(nl.join(', '))}</b></div>` : ''}
+    </div>
+    ${o.photos && r.photo ? `<img class="pcover" src="${esc(r.photo)}" alt="">` : ''}
+  </div>
+  ${generalMods.length ? `<div class="pbox pmods"><h3>Le mie modifiche</h3><ul>${generalMods.map((m) => `<li>${esc(m.text)} <span class="pdate">(${esc(new Date(m.t).toLocaleDateString('it-IT'))})</span></li>`).join('')}</ul></div>` : ''}
+  <div class="pcols">
+    <div class="pings"><h2>Ingredienti</h2>${r.components.map((c) => c.ingredients.length ? `${c.name ? `<h4>${esc(c.name)}</h4>` : ''}<ul>${c.ingredients.map(ing).join('')}</ul>` : '').join('')}
+      ${r.equipment.length ? `<h2 style="margin-top:14px">Attrezzatura</h2><ul class="peq">${r.equipment.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}</div>
+    <div class="psteps"><h2>Procedimento</h2>${r.phases.map((p) => p.steps.length ? `${p.name ? `<h4>${esc(p.name)}</h4>` : ''}${p.steps.map((st) => { num++; return `<div class="pstep"><span class="pn">${num}</span><div>
+        <div>${esc(st.text)}</div>
+        ${st.minutes || st.temp ? `<div class="pbadge">${st.minutes ? '⏱ ' + fmtMin(st.minutes) : ''}${st.minutes && st.temp ? ' · ' : ''}${st.temp ? '🌡 ' + esc(st.temp) : ''}</div>` : ''}
+        ${st.cue ? `<div class="pcue">È pronto quando: ${esc(st.cue)}</div>` : ''}
+        ${modTxt('s:' + st.id)}
+        ${o.photos && st.photo ? `<img class="pstimg" src="${esc(st.photo)}" alt="">` : ''}</div></div>`; }).join('')}` : '').join('')}</div>
+  </div>
+  ${r.critical.length ? `<div class="pbox"><h3>Occhio a…</h3><ul>${r.critical.map((c) => `<li><b>${esc(c.problem)}</b>${c.fix ? ' — ' + esc(c.fix) : ''}</li>`).join('')}</ul></div>` : ''}
+  ${o.notes && (r.notes || r.storage) ? `<div class="pbox">${r.notes ? `<h3>Consigli e varianti</h3><p>${esc(r.notes)}</p>` : ''}${r.storage ? `<h3>Conservazione</h3><p>${esc(r.storage)}</p>` : ''}</div>` : ''}
+  ${pp ? `<div class="pbox"><h3>Valori nutrizionali a porzione (stima)</h3><p>${Math.round(pp.kcal || 0)} kcal · carboidrati ${n1(pp.carbs)} g (zuccheri ${n1(pp.sugars)} g) · proteine ${n1(pp.protein)} g · grassi ${n1(pp.fat)} g · fibre ${n1(pp.fiber)} g · sale ${n1(pp.salt)} g</p></div>` : ''}
+  <div class="pfoot">${r.source.url || r.source.author ? 'Fonte: ' + esc([r.source.author, r.source.url ? shortUrl(r.source.url) : ''].filter(Boolean).join(' · ')) + ' — ' : ''}Stampata il ${esc(new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))} · In Cucina con Paolo v${APP_VERSION} · GPverse</div>`;
+}
+async function printRecipe(r, k, o) {
+  let el = $('#printdoc'); if (el) el.remove();
+  el = document.createElement('div'); el.id = 'printdoc'; el.innerHTML = printHtml(r, k, o);
+  document.body.appendChild(el);
+  // aspetta che le foto siano caricate, così finiscono nel PDF
+  await Promise.all($$('img', el).map((im) => im.complete ? 0 : new Promise((res) => { im.onload = im.onerror = res; setTimeout(res, 6000); })));
+  const old = document.title; document.title = r.title || 'Ricetta';
+  const done = () => { document.title = old; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  try { window.print(); } catch { toast('Questo browser non permette di stampare da qui'); }
+}
 function starsHtml(n) { return `<span class="stars">${Array.from({ length: 5 }, (_, i) => ic(i < n ? 'starf' : 'star')).join('')}</span>`; }
 function shortUrl(u) { try { const x = new URL(u); return x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.slice(0, 28) + (x.pathname.length > 28 ? '…' : '') : ''); } catch { return u; } }
 function videoLink(r, s) {
@@ -2921,6 +3173,7 @@ function stepHtml(r, s, n, k, v, SUBS = {}) {
     <span class="stepnum" data-act="chk-step" data-id="${r.id}" data-i="${s.id}" title="Segna come fatto">${n}</span>
     <div class="st">
       <div>${esc(s.text)}</div>
+      ${modInlineHtml(r, 's:' + s.id)}
       ${s.uses.length ? `<div class="uses">${s.uses.map((u) => useLine(r, u, k, SUBS)).join('')}</div>` : ''}
       ${swaps.length ? `<div class="stepswap">${ic('alert')} Attenzione: ${esc(swaps.join('; '))}</div>` : ''}
       ${(s.minutes || s.temp || (s.videoAt != null && r.source.videoId)) ? `<div class="badges">
@@ -2950,6 +3203,7 @@ function recipeToText(r, k = 1) {
   r.components.forEach((c) => { if (c.name && c.ingredients.length) L.push(c.name + ':'); c.ingredients.forEach((i) => { const q = i.qty != null ? fmtQty(i.qty * k, i.unit) : ''; L.push('• ' + [q, i.unit, i.name].filter(Boolean).join(' ') + (i.prep ? ', ' + i.prep : '')); }); });
   L.push('', 'PROCEDIMENTO'); let n = 0;
   r.phases.forEach((p) => { if (p.name && p.steps.length) L.push('— ' + p.name); p.steps.forEach((s) => { n++; L.push(n + '. ' + s.text + (s.minutes ? ' (' + fmtMin(s.minutes) + ')' : '') + (s.temp ? ' [' + s.temp + ']' : '') + (s.cue ? ' → pronto quando ' + s.cue : '')); }); });
+  if ((r.mods || []).length) { L.push('', 'LE MIE MODIFICHE'); r.mods.forEach((m) => L.push('✎ ' + (m.ref && modRefValid(r, m.ref) ? modRefLabel(r, m.ref) + ': ' : '') + m.text)); }
   if (r.critical.length) { L.push('', 'OCCHIO A'); r.critical.forEach((c) => L.push('⚠️ ' + c.problem + (c.fix ? ' → ' + c.fix : ''))); }
   if (r.notes) L.push('', 'NOTE', r.notes);
   if (r.storage) L.push('', 'CONSERVAZIONE', r.storage);
@@ -3672,7 +3926,7 @@ function drawScanResult(app) {
       ${ideaBadges(d, sc.people)}
       ${d.description ? `<p style="margin:6px 0 0">${esc(d.description)}</p>` : ''}
       ${d.why ? `<div class="why">${esc(d.why)}</div>` : ''}
-      ${d.needsOk ? `<div class="adapt sm"><b>${ic('alert')} Per le esigenze di casa:</b> ${esc(d.needsOk)}</div>` : ''}
+      ${cleanNeedsOk(d.needsOk, houseNeeds()) ? `<div class="adapt sm"><b>${ic('alert')} Per le esigenze di casa:</b> ${esc(cleanNeedsOk(d.needsOk, houseNeeds()))}</div>` : ''}
       <div class="tobuy"><b>${d.toBuy.length ? 'Ti serve ancora:' : 'Hai già tutto il resto ✓'}</b>${d.toBuy.length ? `<ul>${d.toBuy.map((t) => `<li>${esc(toBuyLine(t))}</li>`).join('')}</ul>` : ''}${d.pantry && d.pantry.length ? `<div class="small dim">Dalla dispensa: ${esc(d.pantry.join(', '))}</div>` : ''}</div>
       <div class="links">
         ${d.toBuy.length ? `<button class="btn sm ${carted ? '' : 'primary'}" data-act="scan-cart" data-i="${i}" ${carted ? 'disabled' : ''}>${ic(carted ? 'check' : 'cart')} ${carted ? 'Nella lista della spesa' : 'Metti in lista della spesa'}</button>` : ''}
@@ -3822,7 +4076,7 @@ function renderWizard(app) {
   if (id === 'richieste') body = `<h2>Richieste particolari?</h2><p class="dim small" style="margin-top:0">Facoltativo.</p>
     <div class="chips big">${WZ_WISHES.map((c) => `<span class="chip ${w.wishes.includes(c) ? 'on' : ''}" data-act="wz-tog" data-k="wishes" data-v="${esc(c)}">${esc(cap(c))}</span>`).join('')}</div>
     <div style="margin-top:12px"><label class="f">Scrivi tu</label><textarea data-wz="notes" rows="3" placeholder="Es. cucina pugliese, ho il forno piccolo, niente piccante">${esc(w.notes)}</textarea></div>`;
-  if (id === 'salute') body = `<h2>Allergie o problemi di salute?</h2><p class="dim small" style="margin-top:0">Di chi mangerà. Le ricette proposte ne terranno conto e resteranno segnate nella ricetta.</p>
+  if (id === 'salute') body = `<h2>Allergie o problemi di salute?</h2><p class="dim small" style="margin-top:0">Di chi mangerà. Le ricette proposte terranno conto <b>solo</b> di quelle accese qui, e resteranno segnate nella ricetta.${needsList(houseNeeds()).length ? ' Ho già acceso le <b>esigenze di casa</b> (Altro): tocca per spegnere quelle che oggi non servono.' : ''}</p>
     <div class="chips big">${NEEDS_FLAGS.map(([k, l]) => `<span class="chip ${w.needs[k] ? 'on' : ''}" data-act="wz-need" data-k="${k}">${l}</span>`).join('')}</div>
     <h3 style="margin-top:14px">Allergie</h3><div class="chips">${ALLERGENS.map(([k]) => `<span class="chip ${w.needs.allergie.includes(k) ? 'on' : ''}" data-act="wz-al" data-v="${esc(k)}">${esc(k)}</span>`).join('')}</div>
     <div style="margin-top:12px"><label class="f">Note sugli ospiti</label><input type="text" data-wz="needs.note" value="${esc(w.needs.note)}" placeholder="Es. Marco celiaco, la nonna senza sale"></div>
@@ -3840,7 +4094,7 @@ function renderWizard(app) {
 function wzSummary(w) {
   return [w.courses.length ? w.courses.join(', ') : 'qualsiasi portata'].concat(wzDetailText(w).map((x) => x.split(' — ')[1]), [[w.event, w.eventOther].filter(Boolean).join(' – ') || 'nessuna occasione particolare'], w.cook.length ? [(w.cookStrict ? 'solo ' : '') + w.cook.join(', ')] : [], [w.people + ' persone', w.time >= 240 ? 'tempo senza limiti' : 'max ' + fmtMin(w.time), 'difficoltà ' + w.difficulty]).concat(w.wishes).concat(needsList(w.needs)).join(' · ');
 }
-const WZ_RULES = `Sei uno chef italiano esperto che aiuta un cuoco casalingo appassionato (senza scuola di cucina) a scegliere cosa cucinare. Proponi ricette REALI e collaudate, adatte all'occasione, alla stagione, al tempo e alle esigenze indicate. Rispetta con precisione i dettagli chiesti per ogni portata (base, condimento, protagonista, taglio, tipo di dolce, gusto) e i metodi di cottura indicati; se ci sono più portate, distribuisci le proposte tra le portate. Se ci sono esigenze di salute, intolleranze o allergie, puoi proporre anche ricette che normalmente non le rispettano, purché si adattino bene con sostituzioni semplici (es. latte senza lattosio, mix di farine senza glutine): in "needsOk" scrivi le sostituzioni da fare; escludi solo i piatti che non si possono adattare. Varia le proposte. Per ogni proposta stima anche, in modo onesto e realistico: "kcal" = calorie di UNA porzione; "costEuro" = spesa totale stimata in euro per tutti gli ingredienti, per il numero di persone indicato, ai prezzi medi di un supermercato italiano (dispensa base inclusa a valore pieno); "costLevel" = 1 economica (meno di 3 € a persona), 2 media (3-7 € a persona), 3 costosa (oltre 7 € a persona).
+const WZ_RULES = `Sei uno chef italiano esperto che aiuta un cuoco casalingo appassionato (senza scuola di cucina) a scegliere cosa cucinare. Proponi ricette REALI e collaudate, adatte all'occasione, alla stagione, al tempo e alle esigenze indicate. Rispetta con precisione i dettagli chiesti per ogni portata (base, condimento, protagonista, taglio, tipo di dolce, gusto) e i metodi di cottura indicati; se ci sono più portate, distribuisci le proposte tra le portate. Se ci sono esigenze di salute, intolleranze o allergie, puoi proporre anche ricette che normalmente non le rispettano, purché si adattino bene con sostituzioni semplici: in "needsOk" scrivi le sostituzioni da fare SOLO per le esigenze indicate (mai per altre); escludi solo i piatti che non si possono adattare. Varia le proposte. Per ogni proposta stima anche, in modo onesto e realistico: "kcal" = calorie di UNA porzione; "costEuro" = spesa totale stimata in euro per tutti gli ingredienti, per il numero di persone indicato, ai prezzi medi di un supermercato italiano (dispensa base inclusa a valore pieno); "costLevel" = 1 economica (meno di 3 € a persona), 2 media (3-7 € a persona), 3 costosa (oltre 7 € a persona).
 Rispondi SOLO con JSON:
 {"ideas":[{"title":"","course":"antipasto|primo|secondo|contorno|piatto unico|dolce|aperitivo","description":"1-2 frasi invitanti","minutes":45,"difficulty":"facile|media|impegnativa","why":"perché è adatta a questa occasione e a questi ospiti","needsOk":"sostituzioni da fare per le esigenze (es. latte → latte senza lattosio), o stringa vuota se non servono","mainIngredients":["ingrediente principale"],"searchQuery":"titolo breve da cercare","kcal":550,"costEuro":12,"costLevel":2}]}`;
 function wzPrompt(w) {
@@ -3891,7 +4145,7 @@ function drawWzResults(app) {
         ${ideaBadges(d, w.people)}
         ${d.description ? `<p style="margin:6px 0 0">${esc(d.description)}</p>` : ''}
         ${d.why ? `<div class="why">${esc(d.why)}</div>` : ''}
-        ${d.needsOk ? `<div class="adapt sm"><b>${ic('alert')} Per i tuoi ospiti:</b> ${esc(d.needsOk)}</div>` : ''}
+        ${cleanNeedsOk(d.needsOk, w.needs) ? `<div class="adapt sm"><b>${ic('alert')} Per i tuoi ospiti:</b> ${esc(cleanNeedsOk(d.needsOk, w.needs))}</div>` : ''}
         ${added ? `<div class="small" style="margin-top:8px;color:var(--ok)"><b>Aggiunta al ricettario.</b> <a href="#/r/${enc(added)}">Aprila</a></div>` : busy ? `<div class="small dim" style="margin-top:8px">Scrivo la ricetta completa e la salvo…</div>` : ''}
         <div class="links">
           <a class="btn sm ghost" target="_blank" rel="noopener" href="https://www.giallozafferano.it/ricerca-ricette/${enc(d.searchQuery || d.title)}/">GialloZafferano</a>
@@ -4000,7 +4254,7 @@ function drawIdeas(loading) {
         ${d.description ? `<p style="margin:6px 0 0">${esc(d.description)}</p>` : ''}
         ${d.missing && d.missing.length ? `<div class="miss"><b style="color:var(--warn)">Ti manca:</b> ${d.missing.map(esc).join(', ')}</div>` : `<div class="miss" style="color:var(--ok)"><b>Hai tutto ✓</b></div>`}
         ${d.why ? `<div class="why">${esc(d.why)}</div>` : ''}
-        ${d.needsOk ? `<div class="adapt sm"><b>${ic('alert')} Per le esigenze di casa:</b> ${esc(d.needsOk)}</div>` : ''}
+        ${cleanNeedsOk(d.needsOk, houseNeeds()) ? `<div class="adapt sm"><b>${ic('alert')} Per le esigenze di casa:</b> ${esc(cleanNeedsOk(d.needsOk, houseNeeds()))}</div>` : ''}
         <div class="links">
           <button class="btn sm primary" data-act="fr-make" data-i="${i}">${ic('chef')} Fammi la ricetta</button>
           ${d.sourceUrl && /^https?:/.test(d.sourceUrl) ? `<a class="btn sm" href="${esc(d.sourceUrl)}" target="_blank" rel="noopener">${ic('link')} Ricetta trovata</a><button class="btn sm ghost" data-act="fr-import" data-i="${i}">Importa quella</button>` : ''}
@@ -4067,6 +4321,7 @@ function drawCook() {
     label = 'Mise en place';
     body = `<div class="phase-l">Prima di accendere il fuoco</div>
       <div class="big">Prepara tutto sul piano di lavoro.</div>
+      ${(r.mods || []).length ? `<div class="modscard" style="margin:0 0 12px"><div class="modscard-h">${ic('edit')}<b>Le tue modifiche</b></div><ul class="modlist">${r.mods.map((m) => `<li><span class="small dim">${esc(modRefLabel(r, modRefValid(r, m.ref) ? m.ref : ''))}</span> ${esc(m.text)}</li>`).join('')}</ul></div>` : ''}
       ${(() => { const ids = Object.keys(cookSubs); if (ids.length) return `<div class="adapt sm" style="margin:0 0 12px"><b>${ic('alert')} Adattata per ${esc(needsList(recipeNeeds(r)).join(', '))}:</b> ${esc(ids.map((id) => { const i = findIng(r, id); const x = cookSubs[id].find((y) => y.sub); return i && x ? i.name + ' → ' + x.sub : ''; }).filter(Boolean).join('; ') || 'controlla le note sotto gli ingredienti')}</div>`; const cf = profileConflicts(r); return cf.length ? `<div class="prof-alert" style="margin-bottom:12px"><b>Occhio agli ospiti:</b> ${cf.map(esc).join(' · ')}</div>` : ''; })()}
       ${r.equipment.length ? `<h3>Attrezzatura</h3><ul class="checklist">${r.equipment.map((e, i) => `<li class="${v.eq[i] ? 'done' : ''}" data-act="ck-eq" data-i="${i}"><span class="box">${ic('check')}</span><span class="t">${esc(e)}</span></li>`).join('')}</ul>` : ''}
       <h3 style="margin-top:14px">Per quante ${/^(persone|porzioni)$/i.test(r.servings.unit) ? r.servings.unit : 'porzioni'} cucini?</h3>
@@ -4079,6 +4334,7 @@ function drawCook() {
     label = 'Passo ' + c.i + ' di ' + flat.length;
     body = `${phase ? `<div class="phase-l">${esc(phase)}</div>` : ''}
       <div class="big">${esc(s.text)}</div>
+      ${modInlineHtml(r, 's:' + s.id)}
       ${s.uses.length ? `<div class="uses" style="display:flex;flex-wrap:wrap;gap:8px;font-size:1.05rem">${s.uses.map((u) => useLine(r, u, k, cookSubs)).join('')}</div>` : ''}
       <div class="badges" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
         ${s.minutes ? `<button class="btn primary" data-act="timer" data-min="${s.minutes}" data-label="${esc(('Passo ' + c.i + ': ' + s.text).slice(0, 60))}">${ic('timer')} Avvia timer ${fmtMin(s.minutes)}</button>` : ''}
@@ -4094,6 +4350,7 @@ function drawCook() {
       <div class="big" style="text-align:center">Fatto! Com'è venuta?</div>
       <div class="rate">${[1, 2, 3, 4, 5].map((n) => `<button class="${c.rating >= n ? 'on' : ''}" data-act="ck-rate" data-v="${n}" aria-label="${n} stelle">${ic('starf')}</button>`).join('')}</div>
       <textarea id="ckNote" rows="3" placeholder="Un appunto per la prossima volta (es. meno sale, 5 minuti in più di forno)"></textarea>
+      <label class="ckmod"><input type="checkbox" id="ckMod"> È una modifica alla ricetta: mettila tra <b>Le mie modifiche</b></label>
       <button class="btn primary block" style="margin-top:12px" data-act="ck-finish">${ic('check')} Salva nel diario e chiudi</button>
       <button class="btn ghost block" style="margin-top:8px" data-act="ck-close">Chiudi senza salvare</button></div>`;
   }
@@ -4361,12 +4618,16 @@ const ACT = {
   'rmenu': (a) => {
     const r = S.recipes.find((x) => x.id === a.dataset.id) || S.draft; const saved = S.recipes.some((x) => x.id === r.id);
     openModal(r.title, `<div class="menu-list">
+      <button class="btn" data-act="r-pdf" data-id="${r.id}">${ic('dl')} Stampa o salva in PDF</button>
       <button class="btn" data-act="r-share" data-id="${r.id}">${ic('share')} Condividi come testo</button>
       <button class="btn" data-act="r-copy" data-id="${r.id}">${ic('copy')} Copia testo</button>
       <button class="btn" data-act="r-json" data-id="${r.id}">${ic('dl')} Esporta file ricetta</button>
       ${saved ? `<button class="btn" data-act="r-dup" data-id="${r.id}">${ic('plus')} Duplica</button>
       <button class="btn danger" data-act="r-del" data-id="${r.id}">${ic('trash')} Elimina</button>` : ''}</div>`);
   },
+  'mod-add': (a) => { const r = S.recipes.find((x) => x.id === a.dataset.id); if (r) openModEditor(r, null); },
+  'mod-edit': (a) => { const r = S.recipes.find((x) => x.id === a.dataset.id); const m = r && (r.mods || []).find((x) => x.id === a.dataset.m); if (m) openModEditor(r, m); },
+  'r-pdf': (a) => { const r = S.recipes.find((x) => x.id === a.dataset.id) || S.draft; closeModal(); openPrintDialog(r); },
   'r-share': async (a) => {
     const r = S.recipes.find((x) => x.id === a.dataset.id) || S.draft; const k = scaleOf(r, S.view[r.id] || {});
     const text = recipeToText(r, k);
@@ -4473,7 +4734,8 @@ const ACT = {
   'ck-finish': async () => {
     const c = S.cook; const note = ($('#ckNote') || {}).value || '';
     const saved = S.recipes.find((x) => x.id === c.r.id);
-    if (saved) { saved.log.push({ date: Date.now(), rating: c.rating, note: note.trim() }); await DB.put(saved); toast('Salvato nel diario ✓'); }
+    const asMod = ($('#ckMod') || {}).checked && note.trim();
+    if (saved) { saved.log.push({ date: Date.now(), rating: c.rating, note: note.trim() }); if (asMod) (saved.mods = saved.mods || []).push({ id: uid(), t: Date.now(), text: note.trim(), ref: '' }); await DB.put(saved); toast(asMod ? 'Salvato nel diario e tra le modifiche ✓' : 'Salvato nel diario ✓'); }
     S.view[c.r.id] = Object.assign(newView(c.r), { servings: c.v.servings });
     exitCook();
   },

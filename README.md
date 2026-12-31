@@ -15,6 +15,9 @@ Ricettario personale in formato unico, installabile come app.
 - **Sostituzioni per intolleranze e allergie**: qualsiasi ricetta mostra accanto a ogni ingrediente cosa usare al suo posto (es. latte → latte senza lattosio, farina → mix senza glutine), con avvisi nei passaggi; la lista della spesa usa già i sostituti; **esigenze di casa** in Altro valide per tutte le ricette
 - **Esigenze a tavola** per ogni ricetta: diabete, celiachia, lattosio, vegetariani/vegani, allergie e note sugli ospiti
 - **Controllo dosi**: dopo la conversione AI le quantità vengono verificate sul testo originale
+- **Stampa o salva in PDF** (menu ⋯ della ricetta): scheda A4 con dosi per le persone scelte, foto di copertina e dei passaggi, modifiche e valori nutrizionali facoltativi
+- **Foto dei passaggi dai siti**: all'import vengono abbinate al passaggio giusto (dati strutturati o immagini del procedimento)
+- **Le mie modifiche**: appunti su cosa hai cambiato, per tutta la ricetta, un ingrediente o un passaggio; visibili nella ricetta, in modalità cucina e nel PDF
 - **Raccolte di ricette**: se un link contiene più ricette, scegli quale importare
 
 ## Formato di ogni ricetta
