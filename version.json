@@ -1,10 +1,7 @@
 {
-  "version": "1.15.0",
-  "date": "31 dicembre 2026",
+  "version": "1.15.1",
+  "date": "2 gennaio 2027",
   "items": [
-    "Stampa o salva in PDF: dal menu ⋯ della ricetta crei una scheda pulita da stampare, con le dosi per le persone scelte, le foto (copertina e passaggi), le tue modifiche e, se vuoi, i valori nutrizionali. Su Android scegli \"Salva come PDF\" nella finestra di stampa.",
-    "Quando importi una ricetta da un sito, se il sito ha le foto dei passaggi le metto accanto al passaggio giusto.",
-    "Le mie modifiche: nella ricetta puoi annotare cosa hai cambiato (es. \"80 g di zucchero invece di 100\"), per tutta la ricetta, per un ingrediente o per un passaggio. Le ritrovi accanto all'ingrediente o al passaggio, in modalità cucina e nel PDF. A fine cottura puoi salvare l'appunto anche come modifica.",
-    "Esigenze a tavola: le proposte e le sostituzioni tengono conto solo delle esigenze che hai scelto (se scegli lattosio, niente più consigli per celiaci). In \"Cosa cucino?\" le esigenze di casa sono già accese ma le puoi spegnere."
+    "PDF sistemato: su Android la finestra di stampa salvava file vuoti (0 byte). Ora il PDF lo crea direttamente l'app e poi puoi condividerlo (WhatsApp, Drive, stampa), scaricarlo nei Download o aprirlo. Resta anche \"Stampa direttamente\"."
   ]
 }

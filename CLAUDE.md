@@ -39,7 +39,7 @@ Parla con Paolo in **italiano**, in modo semplice: non è uno sviluppatore, vuol
 - `reconcileDoses` ricontrolla le dosi date dall'AI sul testo originale.
 - **Nutrizionista**, allergeni UE, sostituzioni per intolleranze (`SUBS_RULES`, `subsFor`), esigenze di casa e per ricetta.
 - **Cosa cucino?** (wizard adattivo `WZ_DETAILS`, `WZ_COOK`, `wzSteps`), **Svuota frigo**, **Scansiona** (BarcodeDetector + Open Food Facts), badge kcal/costo.
-- **Stampa/PDF**: `openPrintDialog` → `printRecipe` (div `#printdoc` + `@media print`, poi `window.print()`). **Le mie modifiche**: `r.mods = [{id,t,text,ref}]` con ref `''`, `i:<ingId>` o `s:<stepId>`.
+- **PDF**: `openPrintDialog` → `makeRecipePdf` (jsPDF in `lib/jspdf.umd.min.js`, caricato solo quando serve) → `pdfReady` (condividi/scarica/apri). Non usare `window.print()` come via principale: su Android con l'app installata salva PDF da 0 byte. `printRecipe` resta come "Stampa direttamente". **Le mie modifiche**: `r.mods = [{id,t,text,ref}]` con ref `''`, `i:<ingId>` o `s:<stepId>`.
 - **Foto dei passaggi all'import**: `pageStepImages` + `attachStepPhotos` (abbinamento per parole in comune).
 - **Esigenze**: le sostituzioni dell'AI passano per `aiNeedKey` e le note `needsOk` per `cleanNeedsOk`, così compaiono solo le esigenze scelte.
 - **Lista della spesa**: `Shop`, `buildShopList()` (quantità sommate, reparti `SHOP_AISLES`), "Chiudi la spesa" (`shopClose`).

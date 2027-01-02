@@ -3,6 +3,10 @@
   In Cucina con Paolo — GPverse
   Cronologia versioni (schema V.major.minor.patch)
 
+  v1.15.1 — 2 gennaio 2027
+    - PDF generato dall'app con jsPDF (lib/jspdf.umd.min.js, caricato solo
+      quando serve): makeRecipePdf + pdfReady (condividi / scarica / apri).
+
   v1.15.0 — 31 dicembre 2026
     - Stampa/PDF (printRecipe, @media print), foto dei passaggi dai siti
       (pageStepImages + attachStepPhotos), "Le mie modifiche" (r.mods),
@@ -712,8 +716,11 @@ body.cooking .timers{bottom:auto;top:calc(var(--safe-t) + 74px)}
 /* =========================================================
    In Cucina con Paolo — GPverse
    ========================================================= */
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 const CHANGELOG = [
+  { v: '1.15.1', d: '2 gennaio 2027', items: [
+    'PDF sistemato: su Android la finestra di stampa salvava file vuoti (0 byte). Ora il PDF lo crea direttamente l\'app e poi puoi condividerlo (WhatsApp, Drive, stampa), scaricarlo nei Download o aprirlo. Resta anche "Stampa direttamente".'
+  ] },
   { v: '1.15.0', d: '31 dicembre 2026', items: [
     'Stampa o salva in PDF: dal menu ⋯ della ricetta crei una scheda pulita da stampare, con le dosi per le persone scelte, le foto (copertina e passaggi), le tue modifiche e, se vuoi, i valori nutrizionali. Su Android scegli "Salva come PDF" nella finestra di stampa.',
     'Quando importi una ricetta da un sito, se il sito ha le foto dei passaggi le metto accanto al passaggio giusto.',
@@ -3110,11 +3117,15 @@ function openPrintDialog(r) {
       <label class="ckmod"><input type="checkbox" id="prNotes" checked> Con note e conservazione</label>
     </div>
     <button class="btn primary block" style="margin-top:14px" id="prGo">${ic('dl')} Crea il PDF</button>
-    <p class="small dim" style="margin:10px 0 0">Si apre la finestra di stampa: scegli la stampante oppure <b>Salva come PDF</b>.</p>`, (m) => {
-    $('#prGo', m).onclick = () => {
-      const o = { photos: !!($('#prPh', m) || {}).checked, mods: !!($('#prMod', m) || {}).checked, nutri: !!($('#prNu', m) || {}).checked, notes: !!($('#prNotes', m) || {}).checked };
-      closeModal(); printRecipe(r, scaleOf(r, v), o);
+    <button class="btn ghost block" style="margin-top:8px" id="prPrint">Stampa direttamente</button>
+    <p class="small dim" style="margin:10px 0 0">Il PDF lo crea l'app: poi lo salvi o lo condividi (anche per stamparlo).</p>`, (m) => {
+    const opts = () => ({ photos: !!($('#prPh', m) || {}).checked, mods: !!($('#prMod', m) || {}).checked, nutri: !!($('#prNu', m) || {}).checked, notes: !!($('#prNotes', m) || {}).checked });
+    $('#prGo', m).onclick = async () => {
+      const b = $('#prGo', m); b.disabled = true; b.textContent = 'Creo il PDF…';
+      try { const file = await makeRecipePdf(r, scaleOf(r, v), opts()); closeModal(); pdfReady(file); }
+      catch (e) { console.warn(e); b.disabled = false; b.innerHTML = ic('dl') + ' Riprova'; toast('Non sono riuscito a creare il PDF: ' + (e.message || e), 5000); }
     };
+    $('#prPrint', m).onclick = () => { const o = opts(); closeModal(); printRecipe(r, scaleOf(r, v), o); };
   });
 }
 function printHtml(r, k, o) {
@@ -3149,6 +3160,162 @@ function printHtml(r, k, o) {
   ${o.notes && (r.notes || r.storage) ? `<div class="pbox">${r.notes ? `<h3>Consigli e varianti</h3><p>${esc(r.notes)}</p>` : ''}${r.storage ? `<h3>Conservazione</h3><p>${esc(r.storage)}</p>` : ''}</div>` : ''}
   ${pp ? `<div class="pbox"><h3>Valori nutrizionali a porzione (stima)</h3><p>${Math.round(pp.kcal || 0)} kcal · carboidrati ${n1(pp.carbs)} g (zuccheri ${n1(pp.sugars)} g) · proteine ${n1(pp.protein)} g · grassi ${n1(pp.fat)} g · fibre ${n1(pp.fiber)} g · sale ${n1(pp.salt)} g</p></div>` : ''}
   <div class="pfoot">${r.source.url || r.source.author ? 'Fonte: ' + esc([r.source.author, r.source.url ? shortUrl(r.source.url) : ''].filter(Boolean).join(' · ')) + ' — ' : ''}Stampata il ${esc(new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))} · In Cucina con Paolo v${APP_VERSION} · GPverse</div>`;
+}
+/* ---------- PDF creato dall'app (jsPDF, caricato solo quando serve) ----------
+   La finestra di stampa di Android, con l'app installata, può salvare PDF vuoti: qui il file lo generiamo noi. */
+function loadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = 'lib/jspdf.umd.min.js';
+    sc.onload = () => window.jspdf ? res(window.jspdf) : rej(new Error('libreria PDF non caricata'));
+    sc.onerror = () => rej(new Error('serve la connessione la prima volta'));
+    document.head.appendChild(sc);
+  });
+}
+/* caratteri che i font standard del PDF non hanno */
+function pdfTxt(t) {
+  return String(t == null ? '' : t).replace(/[→➜]/g, '->').replace(/[✎✏]/g, '').replace(/[⏱🌡⚠️✓✔]/g, '').replace(/½/g, '1/2').replace(/¼/g, '1/4').replace(/¾/g, '3/4').replace(/[\u2009\u202f]/g, ' ')
+    .replace(/[^\x00-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '').replace(/\s+/g, ' ').trim();
+}
+/* foto → JPEG (data URL) con le sue misure; null se non si riesce */
+async function pdfImage(src, maxW = 1100) {
+  if (!src) return null;
+  let url = src;
+  const remote = /^https?:/i.test(src) && !src.startsWith(location.origin);
+  if (remote) { try { url = await fileToDataURL(await proxyFetch(src, 'blob')); } catch { return null; } }
+  const img = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
+  if (!img || !img.naturalWidth) return null;
+  const sc = Math.min(1, maxW / img.naturalWidth);
+  const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  try { return { data: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height }; } catch { return null; }
+}
+async function makeRecipePdf(r, k, o) {
+  const { jsPDF } = await loadJsPdf();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const W = 210, H = 297, M = 14, CW = W - 2 * M, TOP = 24, BOT = 18;
+  const TEAL = [14, 124, 134], DARK = [17, 17, 17], GREY = [110, 110, 110], AMBER = [138, 75, 0], VIOLET = [91, 42, 134];
+  let y = TOP;
+  const font = (size, style = 'normal', color = DARK) => { doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); };
+  const lh = (size) => size * 0.42;                                   // interlinea in mm
+  const ensure = (h) => { if (y + h > H - BOT) { doc.addPage(); y = TOP; } };
+  const para = (text, x, w, size, style, color, gap = 0) => {
+    font(size, style, color); const lines = doc.splitTextToSize(pdfTxt(text), w);
+    lines.forEach((ln) => { ensure(lh(size)); doc.text(ln, x, y + lh(size) * 0.8); y += lh(size); });
+    y += gap; return lines.length;
+  };
+  const heading = (t) => { ensure(14); y += 3; font(13, 'bold', TEAL); doc.text(pdfTxt(t), M, y + 5); y += 7; doc.setDrawColor(...TEAL); doc.setLineWidth(0.6); doc.line(M, y, M + CW, y); y += 3; };
+  const SUBS = subsFor(r); const t = totalMin(r); const nl = needsList(recipeNeeds(r));
+  const modsOf = (ref) => o.mods ? modsFor(r, ref) : [];
+  const cover = o.photos && r.photo ? await pdfImage(r.photo) : null;
+  const logo = await pdfImage('icons/icon-192.png', 96);
+
+  // --- intestazione ---
+  const top = y; const tw = cover ? CW - 66 : CW;
+  font(8.5, 'bold', TEAL); doc.text(pdfTxt(r.category || '').toUpperCase(), M, y + 3); y += 5;
+  para(r.title || 'Senza titolo', M, tw, 20, 'bold', DARK, 1.5);
+  if (r.description) para(r.description, M, tw, 10, 'normal', [51, 51, 51], 1.5);
+  const meta = [fmtQty(r.servings.amount * k, 'pz') + ' ' + r.servings.unit, r.times.prep ? 'Preparazione ' + fmtMin(r.times.prep) : '', r.times.cook ? 'Cottura ' + fmtMin(r.times.cook) : '', r.times.rest ? 'Riposo ' + fmtMin(r.times.rest) : '', t ? 'Totale ' + fmtMin(t) : '', 'Difficoltà ' + r.difficulty].filter(Boolean).join('   ·   ');
+  para(meta, M, tw, 9.5, 'normal', [51, 51, 51], 1);
+  if (nl.length) para('Adattata per: ' + nl.join(', '), M, tw, 9.5, 'bold', AMBER, 1);
+  if (cover) { const ch = Math.min(50, 62 * cover.h / cover.w); doc.addImage(cover.data, 'JPEG', W - M - 62, top, 62, ch, undefined, 'FAST'); y = Math.max(y, top + ch + 2); }
+  y += 2;
+
+  // --- le mie modifiche generali ---
+  const gen = o.mods ? (r.mods || []).filter((m) => !m.ref || !modRefValid(r, m.ref)) : [];
+  if (gen.length) {
+    font(9.5); const lines = gen.map((m) => doc.splitTextToSize('• ' + pdfTxt(m.text) + ' (' + new Date(m.t).toLocaleDateString('it-IT') + ')', CW - 8));
+    const h = 11 + lines.reduce((a, l) => a + l.length, 0) * lh(9.5); ensure(h);
+    doc.setFillColor(248, 244, 252); doc.setDrawColor(201, 179, 224); doc.setLineWidth(0.3); doc.roundedRect(M, y, CW, h, 2, 2, 'FD');
+    font(10.5, 'bold', VIOLET); doc.text('Le mie modifiche', M + 4, y + 6); let yy = y + 9;
+    font(9.5, 'normal', DARK); lines.forEach((l) => l.forEach((ln) => { doc.text(ln, M + 4, yy + lh(9.5) * 0.8); yy += lh(9.5); }));
+    y += h + 2;
+  }
+
+  // --- ingredienti ---
+  heading('Ingredienti');
+  r.components.forEach((c) => {
+    if (!c.ingredients.length) return;
+    if (c.name) { ensure(7); y += 1; font(9, 'bold', GREY); doc.text(pdfTxt(c.name).toUpperCase(), M, y + 3.5); y += 5; }
+    c.ingredients.forEach((i) => {
+      const q = i.qty != null ? fmtQty(i.qty * k, i.unit) : ''; const u = i.unit && !(i.unit === 'pz' && q) ? unitLabel(i.unit, i.qty * k) : '';
+      const qty = pdfTxt([q, u].filter(Boolean).join(' '));
+      const name = pdfTxt(i.name + (i.prep ? ', ' + i.prep : '') + (i.optional ? ' (facoltativo)' : ''));
+      ensure(lh(10.5));
+      font(10.5, 'normal'); doc.text('•', M + 1, y + lh(10.5) * 0.8);
+      font(10.5, 'bold'); const qw = qty ? doc.getTextWidth(qty + ' ') : 0; if (qty) doc.text(qty, M + 5, y + lh(10.5) * 0.8);
+      font(10.5, 'normal'); const nlines = doc.splitTextToSize(name, CW - 5 - qw);
+      doc.text(nlines[0], M + 5 + qw, y + lh(10.5) * 0.8); y += lh(10.5);
+      if (nlines.length > 1) { y -= 0; para(nlines.slice(1).join(' '), M + 5, CW - 5, 10.5, 'normal', DARK); }
+      (SUBS[i.id] || []).filter((x) => x.sub).forEach((x) => para((NEED_LABEL[x.need] || cap(x.need)) + ': usa ' + x.sub, M + 5, CW - 5, 8.5, 'normal', AMBER));
+      modsOf('i:' + i.id).forEach((m) => para('Tua modifica: ' + m.text, M + 5, CW - 5, 9, 'italic', VIOLET));
+      y += 0.8;
+    });
+  });
+  if (r.equipment.length) { y += 2; font(9, 'bold', GREY); ensure(6); doc.text('ATTREZZATURA', M, y + 3.5); y += 5; para(r.equipment.join(' · '), M, CW, 9.5, 'normal', [51, 51, 51]); }
+
+  // --- procedimento ---
+  heading('Procedimento');
+  let num = 0;
+  for (const p of r.phases) {
+    if (!p.steps.length) continue;
+    if (p.name) { ensure(8); y += 1; font(9, 'bold', GREY); doc.text(pdfTxt(p.name).toUpperCase(), M, y + 3.5); y += 5.5; }
+    for (const st of p.steps) {
+      num++;
+      const x = M + 9, w = CW - 9;
+      font(10.5); const lines = doc.splitTextToSize(pdfTxt(st.text), w);
+      const im = o.photos && st.photo ? await pdfImage(st.photo, 900) : null;
+      const ih = im ? Math.min(52, 70 * im.h / im.w) : 0;
+      ensure(lines.length * lh(10.5) + (im ? ih + 6 : 2));            // il passaggio resta insieme alla sua foto
+      doc.setFillColor(...TEAL); doc.circle(M + 3.2, y + 2.6, 3.2, 'F'); font(8.5, 'bold', [255, 255, 255]); doc.text(String(num), M + 3.2, y + 3.6, { align: 'center' });
+      font(10.5, 'normal', DARK); lines.forEach((ln) => { ensure(lh(10.5)); doc.text(ln, x, y + lh(10.5) * 0.8); y += lh(10.5); });
+      if (st.minutes || st.temp) para([st.minutes ? 'Tempo: ' + fmtMin(st.minutes) : '', st.temp ? 'Temperatura: ' + st.temp : ''].filter(Boolean).join('  ·  '), x, w, 9, 'normal', [68, 68, 68]);
+      if (st.cue) para('È pronto quando: ' + st.cue, x, w, 9, 'italic', [68, 68, 68]);
+      modsOf('s:' + st.id).forEach((m) => para('Tua modifica: ' + m.text, x, w, 9, 'italic', VIOLET));
+      if (im) { y += 1.5; ensure(ih + 1); doc.addImage(im.data, 'JPEG', x, y, ih * im.w / im.h, ih, undefined, 'FAST'); y += ih; }
+      y += 3;
+    }
+  }
+
+  // --- riquadri finali ---
+  const box = (title, body) => { heading(title); body(); };
+  if (r.critical.length) box('Occhio a…', () => r.critical.forEach((c) => para('• ' + c.problem + (c.fix ? ' — ' + c.fix : ''), M, CW, 10, 'normal', DARK, 0.8)));
+  if (o.notes && r.notes) box('Consigli e varianti', () => para(r.notes, M, CW, 10, 'normal', DARK));
+  if (o.notes && r.storage) box('Conservazione', () => para(r.storage, M, CW, 10, 'normal', DARK));
+  const pp = o.nutri && r.nutrition && r.nutrition.data ? r.nutrition.data.perPortion : null;
+  if (pp) box('Valori nutrizionali a porzione (stima)', () => para(`${Math.round(pp.kcal || 0)} kcal · carboidrati ${n1(pp.carbs)} g (zuccheri ${n1(pp.sugars)} g) · proteine ${n1(pp.protein)} g · grassi ${n1(pp.fat)} g · fibre ${n1(pp.fiber)} g · sale ${n1(pp.salt)} g`, M, CW, 10, 'normal', DARK));
+
+  // --- intestazione e piè di pagina su ogni pagina ---
+  const pages = doc.getNumberOfPages();
+  const foot = pdfTxt((r.source.url || r.source.author ? 'Fonte: ' + [r.source.author, r.source.url ? shortUrl(r.source.url) : ''].filter(Boolean).join(' · ') + '  —  ' : '') + 'Creato il ' + new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · In Cucina con Paolo v' + APP_VERSION + ' · GPverse');
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    if (logo) doc.addImage(logo.data, 'JPEG', M, 9, 6, 6, undefined, 'FAST');
+    font(9, 'bold', [85, 85, 85]); doc.text('In Cucina con Paolo', M + (logo ? 8 : 0), 13.2);
+    font(9, 'bold', TEAL); doc.text('G P V E R S E', W - M, 13.2, { align: 'right' });
+    doc.setDrawColor(221, 221, 221); doc.setLineWidth(0.3); doc.line(M, 17, W - M, 17);
+    doc.line(M, H - 12, W - M, H - 12);
+    font(7.5, 'normal', [119, 119, 119]); doc.text(doc.splitTextToSize(foot, CW - 20)[0], M, H - 8); doc.text(i + '/' + pages, W - M, H - 8, { align: 'right' });
+  }
+  doc.setProperties({ title: pdfTxt(r.title), creator: 'In Cucina con Paolo · GPverse' });
+  const blob = doc.output('blob');
+  if (!blob || blob.size < 500) throw new Error('il file è venuto vuoto');
+  return new File([blob], slug(r.title) + '.pdf', { type: 'application/pdf' });
+}
+function pdfReady(file) {
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  openModal('PDF pronto', `
+    <p style="margin-top:0"><b>${esc(file.name)}</b><br><span class="small dim">${(file.size / 1024).toFixed(0)} KB</span></p>
+    <div class="stack" style="gap:8px">
+      ${canShare ? `<button class="btn primary block" id="pdShare">${ic('share')} Condividi o stampa</button>` : ''}
+      <button class="btn ${canShare ? '' : 'primary'} block" id="pdDl">${ic('dl')} Scarica nei Download</button>
+      <button class="btn ghost block" id="pdOpen">Apri il PDF</button>
+    </div>
+    <p class="small dim" style="margin:10px 0 0">${canShare ? 'Con "Condividi" puoi mandarlo su WhatsApp, salvarlo su Drive o scegliere <b>Stampa</b>.' : 'Lo trovi nella cartella Download.'}</p>`, (m) => {
+    const sh = $('#pdShare', m); if (sh) sh.onclick = async () => { try { await navigator.share({ files: [file], title: file.name.replace(/\.pdf$/, '') }); } catch (e) { if (e && e.name !== 'AbortError') toast('Condivisione non riuscita: prova "Scarica"'); } };
+    $('#pdDl', m).onclick = () => { downloadFile(file.name, file); toast('PDF scaricato ✓'); };
+    $('#pdOpen', m).onclick = () => { const u = URL.createObjectURL(file); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  });
 }
 async function printRecipe(r, k, o) {
   let el = $('#printdoc'); if (el) el.remove();
